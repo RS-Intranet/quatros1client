@@ -103,27 +103,6 @@
       font-size: 0.95rem;
     }
 
-    #invite {
-      display: none;
-      width: min(100%, 620px);
-      margin: 0 auto 16px;
-      padding: 12px 16px;
-      background: rgba(255, 255, 255, 0.78);
-      border: 1px solid #c7d5ee;
-      border-radius: 8px;
-      overflow-wrap: anywhere;
-    }
-
-    #inviteLink {
-      display: block;
-      color: #1769e0;
-      margin: 6px 0 10px;
-    }
-
-    #copyInvite {
-      min-height: 44px;
-    }
-
     #videos {
       display: grid;
       grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
@@ -182,17 +161,12 @@
   <main>
     <img src="palimegle.png" alt="logo" width="600">
     <p>Join the room</p>
-    <div id="invite">
-      <strong>Invite people with this link</strong>
-      <a id="inviteLink"></a>
-      <button id="copyInvite" type="button">Copy link</button>
-    </div>
     <div class="controls">
       <input id="displayName" maxlength="32" placeholder="Your name (optional)" aria-label="Your name">
       <button id="join" type="button">Join with camera</button>
       <button id="leave" type="button" disabled>Leave room</button>
     </div>
-    <p id="status" role="status" aria-live="polite">Ready. Share theis link to get more people on!</p>
+    <p id="status" role="status" aria-live="polite">Ready.</p>
     <p id="count" class="hint">serverId:pali-ls:gs122491337</p>
     <section id="videos" aria-label="People in the room"></section>
   </main>
@@ -223,6 +197,7 @@
     let app, auth, db, localStream, peer, user, memberRef, stopAdded, stopRemoved;
 
     function status(message) { statusEl.textContent = message; }
+
     function roomToken() {
       const params = new URLSearchParams(location.search);
       let token = params.get('room');
@@ -237,10 +212,6 @@
     }
 
     const token = roomToken();
-    const inviteUrl = location.href;
-    document.querySelector('#inviteLink').href = inviteUrl;
-    document.querySelector('#inviteLink').textContent = inviteUrl;
-    document.querySelector('#invite').style.display = 'block';
 
     function updateCount() {
       const n = (localStream ? 1 : 0) + members.size;
@@ -376,14 +347,6 @@
     });
 
     leaveButton.addEventListener('click', () => leaveRoom());
-    document.querySelector('#copyInvite').addEventListener('click', async () => {
-      try {
-        await navigator.clipboard.writeText(inviteUrl);
-        status('Invite link copied. Send it to the people you want in the room.');
-      } catch {
-        status('Copy the invite link shown above and send it to your group.');
-      }
-    });
 
     try {
       if (!firebaseConfig.apiKey.startsWith('PASTE_')) {
