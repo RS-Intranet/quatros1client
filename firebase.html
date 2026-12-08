@@ -38,6 +38,11 @@
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
       padding: clamp(24px, 5vw, 40px);
       text-align: center;
+      transition: width 250ms ease;
+    }
+
+    main.in-call {
+      width: min(100%, 1600px);
     }
 
     h1 {
@@ -188,6 +193,7 @@
     };
 
     const statusEl = document.querySelector('#status');
+    const mainEl = document.querySelector('main');
     const joinButton = document.querySelector('#join');
     const leaveButton = document.querySelector('#leave');
     const videosEl = document.querySelector('#videos');
@@ -265,6 +271,7 @@
     async function leaveRoom(message = 'You left the room.') {
       joinButton.disabled = false;
       leaveButton.disabled = true;
+      mainEl.classList.remove('in-call');
       if (stopAdded) { stopAdded(); stopAdded = null; }
       if (stopRemoved) { stopRemoved(); stopRemoved = null; }
       for (const call of calls.values()) call.close();
@@ -340,6 +347,7 @@
           updateCount();
         });
         leaveButton.disabled = false;
+        mainEl.classList.add('in-call');
         status('Joined');
       } catch (error) {
         await leaveRoom('Could not join: ' + (error.message || 'Please check the setup and try again.'));
