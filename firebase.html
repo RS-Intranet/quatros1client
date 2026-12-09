@@ -52,7 +52,7 @@
     .tile .rename-button { background: #1769e0; }
     .tile .kick-button { background: #b42318; }
     .tile .kick-button:hover:not(:disabled) { background: #8f1b13; }
-    .tile .tile-actions[hidden], .tile-actions button[hidden] { display: none; }
+    .tile .tile-actions[hidden] { display: none; }
     .hint { font-size: 0.95rem; }
     @media (max-width: 560px) {
       body { align-items: flex-start; }
@@ -82,7 +82,7 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-    import { getDatabase, ref, set, update, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, remove } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+    import { getDatabase, ref, set, update, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, remove } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
     const firebaseConfig = {
       apiKey: "AIzaSyBNup39BPaDHu3tsr6sTwfG5g7kCyjMK-g",
@@ -99,7 +99,7 @@
     const countEl = document.querySelector('#count');
     const members = new Map();
     const calls = new Map();
-    let app, auth, db, localStream, peer, user, memberRef, stopAdded, stopChanged, stopRemoved;
+    let app, auth, db, localStream, peer, user, memberRef, stopAdded, stopChanged, stopRemoved, stopOwnMember;
     let currentUserIsAdministrator = false;
 
     function status(message) { statusEl.textContent = message; }
@@ -108,7 +108,7 @@
         return memberOrName.isSystemAdministrator === true || isSystemAdministrator(memberOrName.name);
       }
       return typeof memberOrName === 'string'
-        && ['pali-sysadmin', 'System Administrator'].includes(memberOrName.trim().toLowerCase());
+        && ['pali-sysadmin', 'system administrator'].includes(memberOrName.trim().toLowerCase());
     }
     function displayMemberName(member) {
       return isSystemAdministrator(member) ? 'System Administrator' : member?.name || 'Guest';
@@ -208,16 +208,12 @@
         renameButton.className = 'rename-button';
         renameButton.type = 'button';
         renameButton.textContent = 'Rename';
-        renameButton.addEventListener('click', () => {
-          if (tile.dataset.memberKey) renameMember(tile.dataset.memberKey);
-        });
+        renameButton.addEventListener('click', () => { if (tile.dataset.memberKey) renameMember(tile.dataset.memberKey); });
         const kickButton = document.createElement('button');
         kickButton.className = 'kick-button';
         kickButton.type = 'button';
         kickButton.textContent = 'Remove';
-        kickButton.addEventListener('click', () => {
-          if (tile.dataset.memberKey) kickMember(tile.dataset.memberKey);
-        });
+        kickButton.addEventListener('click', () => { if (tile.dataset.memberKey) kickMember(tile.dataset.memberKey); });
         actions.append(renameButton, kickButton);
         tile.append(video, name, actions);
         videosEl.append(tile);
@@ -255,6 +251,7 @@
       if (stopAdded) { stopAdded(); stopAdded = null; }
       if (stopChanged) { stopChanged(); stopChanged = null; }
       if (stopRemoved) { stopRemoved(); stopRemoved = null; }
+      if (stopOwnMember) { stopOwnMember(); stopOwnMember = null; }
       for (const call of calls.values()) call.close();
       calls.clear();
       if (peer) { peer.destroy(); peer = null; }
@@ -284,7 +281,7 @@
         const enteredName = document.querySelector('#displayName').value.trim().slice(0, 32);
         currentUserIsAdministrator = isSystemAdministrator(enteredName);
         const displayName = currentUserIsAdministrator ? 'System Administrator' : enteredName || 'You';
-        addVideoTile('self', displayName + ' (you)', localStream, true, currentUserIsAdministrator);
+        addVideoTile('self', displayName + ' (you)', localStream, true, currentUserIsAdministrator, user.user.uid);
         updateCount();
         status('Connecting to the room…');
 
@@ -294,6 +291,21 @@
         memberRef = ref(db, `rooms/${token}/members/${user.user.uid}`);
         await onDisconnect(memberRef).remove();
         await set(memberRef, { peerId, name: enteredName || 'Guest', isSystemAdministrator: currentUserIsAdministrator, joinedAt: Date.now() });
+
+        stopOwnMember = onValue(memberRef, snapshot => {
+          if (!snapshot.exists()) return;
+          const ownMember = snapshot.val();
+          if (ownMember.name !== enteredName) {
+            const ownTile = document.querySelector('[data-peer="self"]');
+            if (ownTile) {
+              ownTile.dataset.memberKey = user.user.uid;
+              ownTile.querySelector('.name').textContent = displayMemberName(ownMember) + ' (you)';
+            }
+          }
+          if (typeof ownMember.isSystemAdministrator === 'boolean') {
+            currentUserIsAdministrator = ownMember.isSystemAdministrator;
+          }
+        });
 
         peer.on('call', mediaCall => attachCall(mediaCall));
         stopAdded = onChildAdded(membersRef, snapshot => {
