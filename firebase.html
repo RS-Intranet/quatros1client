@@ -7,176 +7,53 @@
   <title>Classroom: Home</title>
   <link rel="icon" href="justcon.png" type="image/png">
   <style>
-    :root {
-      color-scheme: light;
-      font-family: Arial, sans-serif;
-    }
-
+    :root { color-scheme: light; font-family: Arial, sans-serif; }
     * { box-sizing: border-box; }
-
     body {
-      margin: 0;
-      min-height: 100vh;
-      min-height: 100dvh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      background-color: #203040;
-      background-image: url("pexels-stywo-1054222.jpg");
-      background-position: center;
-      background-repeat: no-repeat;
-      background-size: cover;
-      padding: clamp(18px, 4vw, 32px);
-      overflow: hidden;
+      margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center;
+      justify-content: center; background-color: #203040; background-image: url("pexels-stywo-1054222.jpg");
+      background-position: center; background-repeat: no-repeat; background-size: cover;
+      padding: clamp(18px, 4vw, 32px); overflow: hidden;
     }
-
     main {
-      width: min(100%, 1000px);
-      max-height: calc(100dvh - clamp(36px, 8vw, 64px));
-      background-color: rgba(255, 255, 255, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.7);
-      border-radius: 12px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
-      padding: clamp(24px, 5vw, 40px);
-      text-align: center;
-      transition: width 250ms ease;
+      width: min(100%, 1000px); max-height: calc(100dvh - clamp(36px, 8vw, 64px));
+      background-color: rgba(255, 255, 255, 0.82); border: 1px solid rgba(255, 255, 255, 0.7);
+      border-radius: 12px; box-shadow: 0 16px 40px rgba(0, 0, 0, 0.28);
+      padding: clamp(24px, 5vw, 40px); text-align: center; transition: width 250ms ease;
     }
-
     main.in-call {
-      position: fixed;
-      inset: 32px;
-      width: auto;
-      height: calc(100dvh - 64px);
-      max-height: none;
-      display: grid;
-      grid-template-rows: auto auto auto minmax(0, 1fr);
-      gap: 4px;
-      padding: 12px;
-      overflow: hidden;
+      position: fixed; inset: 32px; width: auto; height: calc(100dvh - 64px); max-height: none;
+      display: grid; grid-template-rows: auto auto auto minmax(0, 1fr); gap: 4px; padding: 12px; overflow: hidden;
     }
-
-    main.in-call > img,
-    main.in-call > p:first-of-type,
-    main.in-call #displayName,
-    main.in-call #join { display: none; }
-
+    main.in-call > img, main.in-call > p:first-of-type, main.in-call #displayName, main.in-call #join { display: none; }
     main.in-call .controls { margin: 0; }
-    main.in-call #status,
-    main.in-call #count { margin: 0; }
-
+    main.in-call #status, main.in-call #count { margin: 0; }
     h1 { margin: 0 0 16px; font-size: clamp(1.9rem, 4vw, 2.7rem); }
     p { line-height: 1.5; margin: 0 0 18px; font-size: clamp(1rem, 2vw, 1.1rem); }
-
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: center;
-      margin: 16px 0;
-    }
-
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 16px 0; }
     input, button { min-height: 52px; border: 0; border-radius: 8px; font: inherit; }
-
-    input {
-      width: min(100%, 280px);
-      border: 1px solid #c7d5ee;
-      background: #fff;
-      color: #1c2736;
-      padding: 12px 14px;
-    }
-
-    button {
-      background: #1769e0;
-      color: #fff;
-      cursor: pointer;
-      font-size: 1.05rem;
-      font-weight: 700;
-      padding: 12px 20px;
-    }
-
+    input { width: min(100%, 280px); border: 1px solid #c7d5ee; background: #fff; color: #1c2736; padding: 12px 14px; }
+    button { background: #1769e0; color: #fff; cursor: pointer; font-size: 1.05rem; font-weight: 700; padding: 12px 20px; }
     button:hover:not(:disabled) { background: #0f4fae; }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
     #status { min-height: 1.5em; color: #1c2736; }
     #count { font-size: 0.95rem; }
-
-    #videos {
-      min-width: 0;
-      min-height: 0;
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-      gap: 16px;
-      margin-top: 16px;
-    }
-
-    main.in-call #videos {
-      grid-template-columns: repeat(var(--video-columns, 1), minmax(0, 1fr));
-      grid-template-rows: repeat(var(--video-rows, 1), minmax(0, 1fr));
-      gap: 8px;
-      margin: 0;
-      overflow: hidden;
-    }
-
-    .tile {
-      position: relative;
-      min-width: 0;
-      min-height: 0;
-      background: #fff;
-      border: 1px solid #c7d5ee;
-      border-radius: 10px;
-      overflow: hidden;
-      box-shadow: 0 6px 18px rgba(23, 105, 224, 0.08);
-    }
-
-    .tile.system-administrator {
-      border: 4px solid #1769e0;
-      background: #1769e0;
-      box-shadow: 0 6px 18px rgba(23, 105, 224, 0.55);
-    }
-
-    .tile video {
-      display: block;
-      width: 100%;
-      aspect-ratio: 16 / 9;
-      object-fit: cover;
-      background: #203040;
-    }
-
+    #videos { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 16px; margin-top: 16px; }
+    main.in-call #videos { grid-template-columns: repeat(var(--video-columns, 1), minmax(0, 1fr)); grid-template-rows: repeat(var(--video-rows, 1), minmax(0, 1fr)); gap: 8px; margin: 0; overflow: hidden; }
+    .tile { position: relative; min-width: 0; min-height: 0; background: #fff; border: 1px solid #c7d5ee; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(23, 105, 224, 0.08); }
+    .tile.system-administrator { border: 4px solid #1769e0; background: #1769e0; box-shadow: 0 6px 18px rgba(23, 105, 224, 0.55); }
+    .tile video { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; background: #203040; }
     main.in-call .tile { display: flex; flex-direction: column; }
-
-    main.in-call .tile video {
-      flex: 1;
-      width: 100%;
-      height: 0;
-      min-height: 0;
-      aspect-ratio: auto;
-    }
-
-    .tile .name {
-      flex: 0 0 auto;
-      padding: 8px 12px;
-      color: #1c2736;
-      font-weight: 700;
-    }
-
+    main.in-call .tile video { flex: 1; width: 100%; height: 0; min-height: 0; aspect-ratio: auto; }
+    .tile .name { flex: 0 0 auto; padding: 8px 12px; color: #1c2736; font-weight: 700; }
     .tile.system-administrator .name { background: #1769e0; color: #fff; }
-
-    .tile .kick-button {
-      position: absolute;
-      top: 8px;
-      right: 8px;
-      z-index: 1;
-      min-height: 36px;
-      padding: 6px 10px;
-      border: 1px solid #fff;
-      background: #b42318;
-      font-size: 0.9rem;
-    }
-
+    .tile .tile-actions { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; gap: 6px; }
+    .tile .tile-actions button { min-height: 36px; padding: 6px 10px; border: 1px solid #fff; font-size: 0.9rem; }
+    .tile .rename-button { background: #1769e0; }
+    .tile .kick-button { background: #b42318; }
     .tile .kick-button:hover:not(:disabled) { background: #8f1b13; }
-    .tile .kick-button[hidden] { display: none; }
+    .tile .tile-actions[hidden], .tile-actions button[hidden] { display: none; }
     .hint { font-size: 0.95rem; }
-
     @media (max-width: 560px) {
       body { align-items: flex-start; }
       main { padding: 22px 16px; }
@@ -201,14 +78,11 @@
     <p id="count" class="hint">Version 2.6 | serverid:pali-acopel4 | Developed by Davis DeSue</p>
     <section id="videos" aria-label="People in the room"></section>
   </main>
-
   <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-    import {
-      getDatabase, ref, set, onChildAdded, onChildRemoved, onDisconnect, remove
-    } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+    import { getDatabase, ref, set, update, onChildAdded, onChildRemoved, onDisconnect, remove } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
     const firebaseConfig = {
       apiKey: "AIzaSyBNup39BPaDHu3tsr6sTwfG5g7kCyjMK-g",
@@ -217,7 +91,6 @@
       projectId: "ls-awesome",
       appId: "1:380228921144:web:32dc838988689f45a943cd",
     };
-
     const statusEl = document.querySelector('#status');
     const mainEl = document.querySelector('main');
     const joinButton = document.querySelector('#join');
@@ -230,7 +103,6 @@
     let currentUserIsAdministrator = false;
 
     function status(message) { statusEl.textContent = message; }
-
     function isSystemAdministrator(memberOrName) {
       if (memberOrName && typeof memberOrName === 'object') {
         return memberOrName.isSystemAdministrator === true || isSystemAdministrator(memberOrName.name);
@@ -238,11 +110,9 @@
       return typeof memberOrName === 'string'
         && ['pali-sysadmin', 'System Administrator'].includes(memberOrName.trim().toLowerCase());
     }
-
     function displayMemberName(member) {
       return isSystemAdministrator(member) ? 'System Administrator' : member?.name || 'Guest';
     }
-
     function roomToken() {
       const params = new URLSearchParams(location.search);
       let token = params.get('room');
@@ -255,19 +125,15 @@
       if (!/^[a-f0-9]{64}$/i.test(token)) throw new Error('This invite link is not valid. Ask the host for a fresh link.');
       return token;
     }
-
     const token = roomToken();
 
     function updateVideoGrid() {
       if (!mainEl.classList.contains('in-call')) return;
       const count = videosEl.querySelectorAll('.tile').length;
       if (!count) return;
-      const width = videosEl.clientWidth;
-      const height = videosEl.clientHeight;
+      const width = videosEl.clientWidth, height = videosEl.clientHeight;
       if (!width || !height) return;
-
-      let bestColumns = 1;
-      let bestScore = -1;
+      let bestColumns = 1, bestScore = -1;
       for (let columns = 1; columns <= count; columns++) {
         const rows = Math.ceil(count / columns);
         const tileWidth = (width - 8 * (columns - 1)) / columns;
@@ -281,23 +147,46 @@
       videosEl.style.setProperty('--video-columns', bestColumns);
       videosEl.style.setProperty('--video-rows', Math.ceil(count / bestColumns));
     }
-
-    const videoGridObserver = new ResizeObserver(updateVideoGrid);
-    videoGridObserver.observe(videosEl);
+    new ResizeObserver(updateVideoGrid).observe(videosEl);
 
     function updateCount() {
       const n = (localStream ? 1 : 0) + members.size;
       countEl.textContent = `${n} ${n === 1 ? 'person' : 'people'} in the room`;
     }
+    function updateTileMember(memberKey, member) {
+      const tile = [...videosEl.querySelectorAll('.tile')].find(item => item.dataset.memberKey === memberKey);
+      if (!tile) return;
+      tile.classList.toggle('system-administrator', isSystemAdministrator(member));
+      tile.querySelector('.name').textContent = displayMemberName(member);
+    }
 
     async function kickMember(memberKey) {
       const member = members.get(memberKey);
-      if (!currentUserIsAdministrator || !member || !confirm(`Remove ${displayMemberName(member)} from this room?`)) return;
+      if (!currentUserIsAdministrator || !member || isSystemAdministrator(member)
+        || !confirm(`Remove ${displayMemberName(member)} from this room?`)) return;
       try {
         await remove(ref(db, `rooms/${token}/members/${memberKey}`));
         status(`${displayMemberName(member)} was removed from the room.`);
       } catch (error) {
         status('Could not remove participant. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      }
+    }
+
+    async function renameMember(memberKey) {
+      const member = members.get(memberKey);
+      if (!currentUserIsAdministrator || !member || isSystemAdministrator(member)) return;
+      const proposedName = prompt(`Enter a new name for ${displayMemberName(member)}:`, member.name || 'Guest');
+      if (proposedName === null) return;
+      const name = proposedName.trim().slice(0, 32);
+      if (!name) { status('Name cannot be empty.'); return; }
+      try {
+        await update(ref(db, `rooms/${token}/members/${memberKey}`), { name });
+        const updatedMember = { ...member, name };
+        members.set(memberKey, updatedMember);
+        updateTileMember(memberKey, updatedMember);
+        status(`Participant renamed to ${name}.`);
+      } catch (error) {
+        status('Could not rename participant. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
       }
     }
 
@@ -314,6 +203,15 @@
         video.controls = !local;
         const name = document.createElement('div');
         name.className = 'name';
+        const actions = document.createElement('div');
+        actions.className = 'tile-actions';
+        const renameButton = document.createElement('button');
+        renameButton.className = 'rename-button';
+        renameButton.type = 'button';
+        renameButton.textContent = 'Rename';
+        renameButton.addEventListener('click', () => {
+          if (tile.dataset.memberKey) renameMember(tile.dataset.memberKey);
+        });
         const kickButton = document.createElement('button');
         kickButton.className = 'kick-button';
         kickButton.type = 'button';
@@ -321,37 +219,32 @@
         kickButton.addEventListener('click', () => {
           if (tile.dataset.memberKey) kickMember(tile.dataset.memberKey);
         });
-        tile.append(video, name, kickButton);
+        actions.append(renameButton, kickButton);
+        tile.append(video, name, actions);
         videosEl.append(tile);
       }
       tile.classList.toggle('system-administrator', systemAdministrator);
       if (memberKey) tile.dataset.memberKey = memberKey;
       tile.querySelector('.name').textContent = label;
-      tile.querySelector('.kick-button').hidden = local || !currentUserIsAdministrator || !memberKey;
+      tile.querySelector('.tile-actions').hidden = local || !currentUserIsAdministrator || !memberKey || systemAdministrator;
       tile.querySelector('video').srcObject = stream;
       updateVideoGrid();
     }
-
     function removeVideoTile(key) {
       document.querySelector(`[data-peer="${CSS.escape(key)}"]`)?.remove();
       updateVideoGrid();
     }
-
     function attachCall(mediaCall, isOutgoing = false) {
       const otherId = mediaCall.peer;
       if (calls.has(otherId)) { mediaCall.close(); return; }
       calls.set(otherId, mediaCall);
       if (!isOutgoing) mediaCall.answer(localStream);
       mediaCall.on('stream', stream => {
-        const memberEntry = [...members.entries()].find(([, item]) => item.peerId === otherId);
-        const memberKey = memberEntry?.[0] || null;
-        const member = memberEntry?.[1];
+        const entry = [...members.entries()].find(([, item]) => item.peerId === otherId);
+        const memberKey = entry?.[0] || null, member = entry?.[1];
         addVideoTile(otherId, displayMemberName(member), stream, false, isSystemAdministrator(member), memberKey);
       });
-      const clean = () => {
-        if (calls.get(otherId) === mediaCall) calls.delete(otherId);
-        removeVideoTile(otherId);
-      };
+      const clean = () => { if (calls.get(otherId) === mediaCall) calls.delete(otherId); removeVideoTile(otherId); };
       mediaCall.on('close', clean);
       mediaCall.on('error', error => { clean(); status('Video connection error: ' + error.message); });
     }
@@ -369,31 +262,22 @@
         try { await remove(memberRef); } catch { /* onDisconnect also removes stale presence. */ }
         memberRef = null;
       }
-      if (localStream) {
-        localStream.getTracks().forEach(track => track.stop());
-        localStream = null;
-      }
+      if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
       currentUserIsAdministrator = false;
       members.clear();
       videosEl.replaceChildren();
       updateCount();
       status(message);
     }
-
     async function waitForOpen(peerObject) {
-      return new Promise((resolve, reject) => {
-        peerObject.once('open', resolve);
-        peerObject.once('error', reject);
-      });
+      return new Promise((resolve, reject) => { peerObject.once('open', resolve); peerObject.once('error', reject); });
     }
 
     joinButton.addEventListener('click', async () => {
       joinButton.disabled = true;
       status('Asking for camera permission…');
       try {
-        if (firebaseConfig.apiKey.startsWith('PASTE_')) {
-          throw new Error('First add your Firebase web app settings to this file. Follow the setup steps.');
-        }
+        if (firebaseConfig.apiKey.startsWith('PASTE_')) throw new Error('First add your Firebase web app settings to this file. Follow the setup steps.');
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access requires opening this page over HTTPS.');
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         user = await signInAnonymously(auth);
@@ -409,12 +293,7 @@
         const membersRef = ref(db, `rooms/${token}/members`);
         memberRef = ref(db, `rooms/${token}/members/${user.user.uid}`);
         await onDisconnect(memberRef).remove();
-        await set(memberRef, {
-          peerId,
-          name: enteredName || 'Guest',
-          isSystemAdministrator: currentUserIsAdministrator,
-          joinedAt: Date.now()
-        });
+        await set(memberRef, { peerId, name: enteredName || 'Guest', isSystemAdministrator: currentUserIsAdministrator, joinedAt: Date.now() });
 
         peer.on('call', mediaCall => attachCall(mediaCall));
         stopAdded = onChildAdded(membersRef, snapshot => {
@@ -430,22 +309,15 @@
           const tile = document.querySelector(`[data-peer="${CSS.escape(member.peerId)}"]`);
           if (tile) {
             tile.dataset.memberKey = snapshot.key;
-            const admin = isSystemAdministrator(member);
-            tile.classList.toggle('system-administrator', admin);
+            tile.classList.toggle('system-administrator', isSystemAdministrator(member));
             tile.querySelector('.name').textContent = displayMemberName(member);
-            tile.querySelector('.kick-button').hidden = !currentUserIsAdministrator;
+            tile.querySelector('.tile-actions').hidden = !currentUserIsAdministrator || isSystemAdministrator(member);
           }
         });
         stopRemoved = onChildRemoved(membersRef, snapshot => {
-          if (snapshot.key === user.user.uid) {
-            leaveRoom('You were removed from the room.');
-            return;
-          }
+          if (snapshot.key === user.user.uid) { leaveRoom('You were removed from the room.'); return; }
           const member = members.get(snapshot.key);
-          if (member?.peerId) {
-            calls.get(member.peerId)?.close();
-            removeVideoTile(member.peerId);
-          }
+          if (member?.peerId) { calls.get(member.peerId)?.close(); removeVideoTile(member.peerId); }
           members.delete(snapshot.key);
           updateCount();
         });
@@ -457,7 +329,6 @@
         await leaveRoom('Could not join: ' + (error.message || 'Please check the setup and try again.'));
       }
     });
-
     leaveButton.addEventListener('click', () => leaveRoom());
 
     try {
@@ -466,9 +337,7 @@
         auth = getAuth(app);
         db = getDatabase(app);
       }
-    } catch (error) {
-      status('Firebase setup needs attention: ' + error.message);
-    }
+    } catch (error) { status('Firebase setup needs attention: ' + error.message); }
   </script>
 </body>
 </html>
