@@ -164,7 +164,7 @@
     }
 
     .tile.system-administrator {
-      border: 3px solid #1769e0;
+      border: 4px solid #1769e0;
       background: #1769e0;
       box-shadow: 0 6px 18px rgba(23, 105, 224, 0.55);
     }
@@ -283,15 +283,16 @@
 
     function status(message) { statusEl.textContent = message; }
 
-    function normalizeDisplayName(name) {
-      const trimmed = name.trim();
-      return trimmed.toLowerCase() === 'pali-sysadmin'
-        ? 'System Administrator'
-        : trimmed;
+    function isSystemAdministrator(memberOrName) {
+      if (memberOrName && typeof memberOrName === 'object') {
+        return memberOrName.isSystemAdministrator === true || isSystemAdministrator(memberOrName.name);
+      }
+      return typeof memberOrName === 'string'
+        && ['pali-sysadmin', 'System Administrator'].includes(memberOrName.trim().toLowerCase());
     }
 
-    function isSystemAdministrator(name) {
-      return typeof name === 'string' && name.trim().toLowerCase() === 'pali-sysadmin';
+    function displayMemberName(member) {
+      return isSystemAdministrator(member) ? 'System Administrator' : member?.name || 'Guest';
     }
 
     function roomToken() {
@@ -346,7 +347,7 @@
       countEl.textContent = `${n} ${n === 1 ? 'person' : 'people'} in the room`;
     }
 
-    function addVideoTile(key, label, stream, local = false) {
+    function addVideoTile(key, label, stream, local = false, systemAdministrator = false) {
       let tile = document.querySelector(`[data-peer="${CSS.escape(key)}"]`);
       if (!tile) {
         tile = document.createElement('article');
@@ -362,11 +363,8 @@
         tile.append(video, name);
         videosEl.append(tile);
       }
-      const systemAdministrator = isSystemAdministrator(label);
       tile.classList.toggle('system-administrator', systemAdministrator);
-      tile.querySelector('.name').textContent = systemAdministrator
-        ? 'System Administrator' + (local ? ' (you)' : '')
-        : label;
+      tile.querySelector('.name').textContent = label;
       tile.querySelector('video').srcObject = stream;
       updateVideoGrid();
     }
@@ -383,7 +381,8 @@
       if (!isOutgoing) mediaCall.answer(localStream);
       mediaCall.on('stream', stream => {
         const member = [...members.values()].find(item => item.peerId === otherId);
-        addVideoTile(otherId, member?.name || 'Guest', stream);
+        const admin = isSystemAdministrator(member);
+        addVideoTile(otherId, displayMemberName(member), stream, false, admin);
       });
       const clean = () => {
         if (calls.get(otherId) === mediaCall) calls.delete(otherId);
@@ -437,8 +436,9 @@
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         user = await signInAnonymously(auth);
         const enteredName = document.querySelector('#displayName').value.trim().slice(0, 32);
-        const displayName = normalizeDisplayName(enteredName) || 'You';
-        addVideoTile('self', isSystemAdministrator(enteredName) ? 'pali-sysadmin' : displayName + ' (you)', localStream, true);
+        const admin = isSystemAdministrator(enteredName);
+        const displayName = admin ? 'System Administrator' : enteredName || 'You';
+        addVideoTile('self', displayName + ' (you)', localStream, true, admin);
         updateCount();
         status('Connecting to the room…');
 
@@ -449,7 +449,8 @@
         await onDisconnect(memberRef).remove();
         await set(memberRef, {
           peerId,
-          name: normalizeDisplayName(enteredName) || 'Guest',
+          name: enteredName || 'Guest',
+          isSystemAdministrator: admin,
           joinedAt: Date.now()
         });
 
@@ -464,14 +465,11 @@
             const outgoing = peer.call(member.peerId, localStream);
             if (outgoing) attachCall(outgoing, true);
           }
-          const existingTile = document.querySelector(`[data-peer="${CSS.escape(member.peerId)}"]`);
-          if (existingTile) {
-            const name = existingTile.querySelector('.name');
-            const memberName = member.name || 'Guest';
-            existingTile.classList.toggle('system-administrator', isSystemAdministrator(memberName));
-            name.textContent = isSystemAdministrator(memberName)
-              ? 'System Administrator'
-              : memberName;
+          const tile = document.querySelector(`[data-peer="${CSS.escape(member.peerId)}"]`);
+          if (tile) {
+            const admin = isSystemAdministrator(member);
+            tile.classList.toggle('system-administrator', admin);
+            tile.querySelector('.name').textContent = displayMemberName(member);
           }
         });
         stopRemoved = onChildRemoved(membersRef, snapshot => {
