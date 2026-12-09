@@ -163,6 +163,12 @@
       box-shadow: 0 6px 18px rgba(23, 105, 224, 0.08);
     }
 
+    .tile.system-administrator {
+      border: 3px solid #1769e0;
+      background: #1769e0;
+      box-shadow: 0 6px 18px rgba(23, 105, 224, 0.55);
+    }
+
     .tile video {
       display: block;
       width: 100%;
@@ -189,6 +195,11 @@
       padding: 8px 12px;
       color: #1c2736;
       font-weight: 700;
+    }
+
+    .tile.system-administrator .name {
+      background: #1769e0;
+      color: #fff;
     }
 
     .hint {
@@ -272,6 +283,17 @@
 
     function status(message) { statusEl.textContent = message; }
 
+    function normalizeDisplayName(name) {
+      const trimmed = name.trim();
+      return trimmed.toLowerCase() === 'pali-sysadmin'
+        ? 'System Administrator'
+        : trimmed;
+    }
+
+    function isSystemAdministrator(name) {
+      return typeof name === 'string' && name.trim().toLowerCase() === 'pali-sysadmin';
+    }
+
     function roomToken() {
       const params = new URLSearchParams(location.search);
       let token = params.get('room');
@@ -340,7 +362,11 @@
         tile.append(video, name);
         videosEl.append(tile);
       }
-      tile.querySelector('.name').textContent = label;
+      const systemAdministrator = isSystemAdministrator(label);
+      tile.classList.toggle('system-administrator', systemAdministrator);
+      tile.querySelector('.name').textContent = systemAdministrator
+        ? 'System Administrator' + (local ? ' (you)' : '')
+        : label;
       tile.querySelector('video').srcObject = stream;
       updateVideoGrid();
     }
@@ -410,7 +436,9 @@
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access requires opening this page over HTTPS.');
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         user = await signInAnonymously(auth);
-        addVideoTile('self', (document.querySelector('#displayName').value.trim() || 'You') + ' (you)', localStream, true);
+        const enteredName = document.querySelector('#displayName').value.trim().slice(0, 32);
+        const displayName = normalizeDisplayName(enteredName) || 'You';
+        addVideoTile('self', isSystemAdministrator(enteredName) ? 'pali-sysadmin' : displayName + ' (you)', localStream, true);
         updateCount();
         status('Connecting to the room…');
 
@@ -421,7 +449,7 @@
         await onDisconnect(memberRef).remove();
         await set(memberRef, {
           peerId,
-          name: document.querySelector('#displayName').value.trim().slice(0, 32) || 'Guest',
+          name: normalizeDisplayName(enteredName) || 'Guest',
           joinedAt: Date.now()
         });
 
@@ -436,8 +464,15 @@
             const outgoing = peer.call(member.peerId, localStream);
             if (outgoing) attachCall(outgoing, true);
           }
-          const existingTile = document.querySelector(`[data-peer="${CSS.escape(member.peerId)}"] .name`);
-          if (existingTile) existingTile.textContent = member.name || 'Guest';
+          const existingTile = document.querySelector(`[data-peer="${CSS.escape(member.peerId)}"]`);
+          if (existingTile) {
+            const name = existingTile.querySelector('.name');
+            const memberName = member.name || 'Guest';
+            existingTile.classList.toggle('system-administrator', isSystemAdministrator(memberName));
+            name.textContent = isSystemAdministrator(memberName)
+              ? 'System Administrator'
+              : memberName;
+          }
         });
         stopRemoved = onChildRemoved(membersRef, snapshot => {
           const member = members.get(snapshot.key);
