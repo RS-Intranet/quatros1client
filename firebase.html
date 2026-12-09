@@ -93,6 +93,7 @@
       <input id="displayName" maxlength="32" placeholder="Your name (optional)" aria-label="Your name">
       <button id="join" type="button">Join with camera</button>
       <button id="leave" type="button" disabled>Leave room</button>
+      <button id="renameSelf" type="button" hidden>Change my name</button>
     </div>
     <p id="status" role="status" aria-live="polite">Ready.</p>
     <p id="count" class="hint">Version 2.6 | serverid:pali-acopel4 | Developed by Davis DeSue</p>
@@ -133,6 +134,7 @@
     const mainEl = document.querySelector('main');
     const joinButton = document.querySelector('#join');
     const leaveButton = document.querySelector('#leave');
+    const renameSelfButton = document.querySelector('#renameSelf');
     const videosEl = document.querySelector('#videos');
     const countEl = document.querySelector('#count');
     const openChatButton = document.querySelector('#openChat');
@@ -157,7 +159,11 @@
         && ['pali-sysadmin', 'system administrator'].includes(memberOrName.trim().toLowerCase());
     }
     function displayMemberName(member) {
-      return isSystemAdministrator(member) ? 'System Administrator' : member?.name || 'Guest';
+      if (!member) return 'Guest';
+      const name = typeof member === 'string' ? member : member.name;
+      if (typeof member === 'object' && member.isSystemAdministrator === true && name
+        && !['pali-sysadmin', 'system administrator'].includes(name.trim().toLowerCase())) return name;
+      return isSystemAdministrator(member) ? 'System Administrator' : name || 'Guest';
     }
     function setChatOpen(open) {
       chatSidebar.classList.toggle('open', open);
@@ -267,6 +273,21 @@
       }
     }
 
+    async function renameSelf() {
+      if (!currentUserIsAdministrator || !memberRef) return;
+      const proposedName = prompt('Enter your new username:', currentDisplayName);
+      if (proposedName === null) return;
+      const name = proposedName.trim().slice(0, 32);
+      if (!name) { status('Name cannot be empty.'); return; }
+      try {
+        // Update only the name field, preserving the administrator flag and PeerJS presence.
+        await update(memberRef, { name });
+        status(`Your username is now ${name}; administrator status is unchanged.`);
+      } catch (error) {
+        status('Could not rename yourself. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      }
+    }
+
     async function clearChatHistory() {
       if (!currentUserIsAdministrator) return;
       if (!confirm('Delete the entire chat history for this room? This cannot be undone.')) return;
@@ -340,6 +361,7 @@
     async function leaveRoom(message = 'You left the room.') {
       joinButton.disabled = false;
       leaveButton.disabled = true;
+      renameSelfButton.hidden = true;
       mainEl.classList.remove('in-call');
       setChatEnabled(false);
       setChatOpen(false);
@@ -373,6 +395,7 @@
     openChatButton.addEventListener('click', () => setChatOpen(true));
     document.querySelector('#closeChat').addEventListener('click', () => setChatOpen(false));
     clearChatButton.addEventListener('click', clearChatHistory);
+    renameSelfButton.addEventListener('click', renameSelf);
     chatForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (!user || !db) return;
@@ -433,6 +456,7 @@
           }
           if (typeof ownMember.isSystemAdministrator === 'boolean') {
             currentUserIsAdministrator = ownMember.isSystemAdministrator;
+            renameSelfButton.hidden = !currentUserIsAdministrator;
             clearChatButton.hidden = !currentUserIsAdministrator;
           }
         });
