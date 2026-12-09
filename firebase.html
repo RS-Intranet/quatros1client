@@ -54,11 +54,7 @@
     .tile .kick-button:hover:not(:disabled) { background: #8f1b13; }
     .tile .tile-actions[hidden] { display: none; }
     .hint { font-size: 0.95rem; }
-
-    #openChat {
-      position: fixed; right: 22px; bottom: 22px; z-index: 20; width: auto;
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
-    }
+    #openChat { position: fixed; right: 22px; bottom: 22px; z-index: 20; width: auto; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3); }
     #chatSidebar {
       position: fixed; z-index: 30; top: 0; right: 0; width: min(380px, 100vw); height: 100dvh;
       display: flex; flex-direction: column; background: #fff; color: #1c2736;
@@ -66,16 +62,17 @@
       transition: transform 200ms ease; visibility: hidden;
     }
     #chatSidebar.open { transform: translateX(0); visibility: visible; }
-    .chat-header { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px; border-bottom: 1px solid #d5deea; }
+    .chat-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; border-bottom: 1px solid #d5deea; }
     .chat-header h2 { margin: 0; font-size: 1.2rem; }
-    .chat-header button { min-height: 40px; padding: 8px 12px; }
+    .chat-header button { width: auto; min-height: 40px; padding: 8px 12px; font-size: 0.9rem; }
+    #clearChat { background: #b42318; }
     #chatMessages { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; text-align: left; }
     .chat-message { margin: 0 0 12px; overflow-wrap: anywhere; }
     .chat-message strong { display: block; margin-bottom: 2px; color: #174f9d; font-size: 0.9rem; }
     .chat-message p { margin: 0; line-height: 1.4; font-size: 0.98rem; white-space: pre-wrap; }
     #chatForm { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #d5deea; }
     #chatInput { flex: 1; min-width: 0; width: auto; min-height: 46px; }
-    #chatForm button { min-height: 46px; padding: 8px 14px; }
+    #chatForm button { width: auto; min-height: 46px; padding: 8px 14px; }
     @media (max-width: 560px) {
       body { align-items: flex-start; }
       main { padding: 22px 16px; }
@@ -106,6 +103,7 @@
   <aside id="chatSidebar" aria-label="Group chat" aria-hidden="true">
     <div class="chat-header">
       <h2>Room chat</h2>
+      <button id="clearChat" type="button" hidden>Clear history</button>
       <button id="closeChat" type="button" aria-label="Close chat">Close</button>
     </div>
     <div id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
@@ -143,9 +141,10 @@
     const chatForm = document.querySelector('#chatForm');
     const chatInput = document.querySelector('#chatInput');
     const sendChatButton = document.querySelector('#sendChat');
+    const clearChatButton = document.querySelector('#clearChat');
     const members = new Map();
     const calls = new Map();
-    let app, auth, db, localStream, peer, user, memberRef, stopAdded, stopChanged, stopRemoved, stopOwnMember, stopChatMessages;
+    let app, auth, db, localStream, peer, user, memberRef, stopAdded, stopChanged, stopRemoved, stopOwnMember, stopChatMessages, stopChatRemoved;
     let currentUserIsAdministrator = false;
     let currentDisplayName = 'Guest';
 
@@ -171,6 +170,7 @@
       if (!message || typeof message.text !== 'string' || typeof message.name !== 'string') return;
       const item = document.createElement('article');
       item.className = 'chat-message';
+      item.dataset.messageKey = snapshot.key;
       const sender = document.createElement('strong');
       sender.textContent = message.name.slice(0, 64);
       const text = document.createElement('p');
@@ -179,10 +179,16 @@
       chatMessagesEl.append(item);
       chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
     }
+    function removeChatMessage(snapshot) {
+      const item = [...chatMessagesEl.querySelectorAll('.chat-message')]
+        .find(message => message.dataset.messageKey === snapshot.key);
+      item?.remove();
+    }
     function setChatEnabled(enabled) {
       openChatButton.disabled = !enabled;
       chatInput.disabled = !enabled;
       sendChatButton.disabled = !enabled;
+      clearChatButton.hidden = !enabled || !currentUserIsAdministrator;
     }
 
     function roomToken() {
@@ -261,6 +267,21 @@
       }
     }
 
+    async function clearChatHistory() {
+      if (!currentUserIsAdministrator) return;
+      if (!confirm('Delete the entire chat history for this room? This cannot be undone.')) return;
+      clearChatButton.disabled = true;
+      try {
+        await remove(ref(db, `rooms/${token}/messages`));
+        chatMessagesEl.replaceChildren();
+        status('Chat history deleted.');
+      } catch (error) {
+        status('Could not delete chat history. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      } finally {
+        clearChatButton.disabled = false;
+      }
+    }
+
     function addVideoTile(key, label, stream, local = false, systemAdministrator = false, memberKey = null) {
       let tile = document.querySelector(`[data-peer="${CSS.escape(key)}"]`);
       if (!tile) {
@@ -327,6 +348,7 @@
       if (stopRemoved) { stopRemoved(); stopRemoved = null; }
       if (stopOwnMember) { stopOwnMember(); stopOwnMember = null; }
       if (stopChatMessages) { stopChatMessages(); stopChatMessages = null; }
+      if (stopChatRemoved) { stopChatRemoved(); stopChatRemoved = null; }
       for (const call of calls.values()) call.close();
       calls.clear();
       if (peer) { peer.destroy(); peer = null; }
@@ -350,6 +372,7 @@
 
     openChatButton.addEventListener('click', () => setChatOpen(true));
     document.querySelector('#closeChat').addEventListener('click', () => setChatOpen(false));
+    clearChatButton.addEventListener('click', clearChatHistory);
     chatForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (!user || !db) return;
@@ -396,7 +419,9 @@
         await set(memberRef, { peerId, name: enteredName || 'Guest', isSystemAdministrator: currentUserIsAdministrator, joinedAt: Date.now() });
 
         setChatEnabled(true);
-        stopChatMessages = onChildAdded(query(ref(db, `rooms/${token}/messages`), limitToLast(100)), addChatMessage);
+        const messagesQuery = query(ref(db, `rooms/${token}/messages`), limitToLast(100));
+        stopChatMessages = onChildAdded(messagesQuery, addChatMessage);
+        stopChatRemoved = onChildRemoved(messagesQuery, removeChatMessage);
         stopOwnMember = onValue(memberRef, snapshot => {
           if (!snapshot.exists()) return;
           const ownMember = snapshot.val();
@@ -408,6 +433,7 @@
           }
           if (typeof ownMember.isSystemAdministrator === 'boolean') {
             currentUserIsAdministrator = ownMember.isSystemAdministrator;
+            clearChatButton.hidden = !currentUserIsAdministrator;
           }
         });
 
