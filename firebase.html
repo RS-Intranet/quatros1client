@@ -16,7 +16,7 @@
 
       html = html.replace(
         "function displayMemberName(member) { return member?.name || 'Guest'; }",
-        "function displayMemberName(member) { return member?.name || 'Guest'; }\n    function displayMemberLabel(member) { return `${displayMemberName(member)}${isSystemAdministrator(member) ? ' [admin]' : ''}`; }"
+        "function displayMemberName(member) { return member?.name || 'Guest'; }\n    function displayMemberLabel(member) { return `${displayMemberName(member)}${isSystemAdministrator(member) || member?.isPromotedAdministrator === true ? ' [admin]' : ''}`; }"
       );
       html = html.replace(
         "tile.querySelector('.name').textContent=displayMemberName(member);",
