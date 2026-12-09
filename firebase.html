@@ -82,7 +82,7 @@
   <script type="module">
     import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
     import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
-    import { getDatabase, ref, set, update, onChildAdded, onChildRemoved, onDisconnect, remove } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+    import { getDatabase, ref, set, update, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, remove } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
     const firebaseConfig = {
       apiKey: "AIzaSyBNup39BPaDHu3tsr6sTwfG5g7kCyjMK-g",
@@ -99,7 +99,7 @@
     const countEl = document.querySelector('#count');
     const members = new Map();
     const calls = new Map();
-    let app, auth, db, localStream, peer, user, memberRef, stopAdded, stopRemoved;
+    let app, auth, db, localStream, peer, user, memberRef, stopAdded, stopChanged, stopRemoved;
     let currentUserIsAdministrator = false;
 
     function status(message) { statusEl.textContent = message; }
@@ -156,8 +156,10 @@
     function updateTileMember(memberKey, member) {
       const tile = [...videosEl.querySelectorAll('.tile')].find(item => item.dataset.memberKey === memberKey);
       if (!tile) return;
-      tile.classList.toggle('system-administrator', isSystemAdministrator(member));
+      const admin = isSystemAdministrator(member);
+      tile.classList.toggle('system-administrator', admin);
       tile.querySelector('.name').textContent = displayMemberName(member);
+      tile.querySelector('.tile-actions').hidden = !currentUserIsAdministrator || admin;
     }
 
     async function kickMember(memberKey) {
@@ -181,9 +183,6 @@
       if (!name) { status('Name cannot be empty.'); return; }
       try {
         await update(ref(db, `rooms/${token}/members/${memberKey}`), { name });
-        const updatedMember = { ...member, name };
-        members.set(memberKey, updatedMember);
-        updateTileMember(memberKey, updatedMember);
         status(`Participant renamed to ${name}.`);
       } catch (error) {
         status('Could not rename participant. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
@@ -254,6 +253,7 @@
       leaveButton.disabled = true;
       mainEl.classList.remove('in-call');
       if (stopAdded) { stopAdded(); stopAdded = null; }
+      if (stopChanged) { stopChanged(); stopChanged = null; }
       if (stopRemoved) { stopRemoved(); stopRemoved = null; }
       for (const call of calls.values()) call.close();
       calls.clear();
@@ -313,6 +313,13 @@
             tile.querySelector('.name').textContent = displayMemberName(member);
             tile.querySelector('.tile-actions').hidden = !currentUserIsAdministrator || isSystemAdministrator(member);
           }
+        });
+        stopChanged = onChildChanged(membersRef, snapshot => {
+          if (snapshot.key === user.user.uid) return;
+          const changedMember = snapshot.val();
+          if (!changedMember) return;
+          members.set(snapshot.key, changedMember);
+          updateTileMember(snapshot.key, changedMember);
         });
         stopRemoved = onChildRemoved(membersRef, snapshot => {
           if (snapshot.key === user.user.uid) { leaveRoom('You were removed from the room.'); return; }
