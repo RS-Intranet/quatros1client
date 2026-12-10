@@ -9,8 +9,8 @@
   <style>
     :root { color-scheme: light; font-family: Arial, sans-serif; }
     * { box-sizing: border-box; }
-    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #203040 url("pexels-stywo-1054222.jpg") center / cover no-repeat; padding: clamp(18px, 4vw, 32px); overflow: hidden; }
-    main { width: min(100%, 1000px); max-height: calc(100dvh - clamp(36px, 8vw, 64px)); background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.7); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.28); padding: clamp(24px,5vw,40px); text-align: center; transition: width 250ms ease; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #203040 url("pexels-stywo-1054222.jpg") center / cover no-repeat; }
+    main { width: min(100%, 1000px); max-height: calc(100dvh - clamp(36px, 8vw, 64px)); background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.7); border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.3); padding: 28px; text-align: center; overflow: auto; }
     main.in-call { position: fixed; inset: 32px; width: auto; height: calc(100dvh - 64px); max-height: none; display: grid; grid-template-rows: auto auto auto minmax(0,1fr); gap: 4px; padding: 12px; overflow: hidden; }
     main.in-call > img, main.in-call > p:first-of-type, main.in-call #displayName, main.in-call #join { display: none; }
     main.in-call .controls, main.in-call #status, main.in-call #count { margin: 0; }
@@ -38,7 +38,7 @@
     .tile .kick-button, .tile .demote-button { background: #b42318; }
     .tile .tile-actions[hidden], .tile-actions button[hidden] { display: none; }
     #openChat { position: fixed; right: 22px; bottom: 22px; z-index: 20; width: auto; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
-    #chatSidebar { position: fixed; z-index: 30; top: 0; right: 0; width: min(380px,100vw); height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #1c2736; box-shadow: -8px 0 28px rgba(0,0,0,.3); transform: translateX(105%); transition: transform 200ms ease; visibility: hidden; }
+    #chatSidebar { position: fixed; z-index: 30; top: 0; right: 0; width: min(380px,100vw); height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #1c2736; box-shadow: -8px 0 28px rgba(0,0,0,.25); transform: translateX(105%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
     #chatSidebar.open { transform: translateX(0); visibility: visible; }
     .chat-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; border-bottom: 1px solid #d5deea; }
     .chat-header h2 { margin: 0; font-size: 1.2rem; }
@@ -51,7 +51,7 @@
     #chatForm { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #d5deea; }
     #chatInput { flex: 1; min-width: 0; width: auto; min-height: 46px; }
     #chatForm button { width: auto; min-height: 46px; padding: 8px 14px; }
-    @media (max-width:560px) { body { align-items: flex-start; } main { padding: 22px 16px; } main.in-call { inset: 32px 16px; width: auto; height: calc(100dvh - 64px); } .controls { flex-direction: column; } input, button { width: 100%; } main.in-call .controls { flex-direction: row; } main.in-call .controls button { width: auto; flex: 1; } #openChat { right: 12px; bottom: 12px; width: auto; } }
+    @media (max-width:560px) { body { align-items: flex-start; } main { padding: 22px 16px; } main.in-call { inset: 32px 16px; width: auto; height: calc(100dvh - 64px); } .controls { flex-direction: column; } .controls input, .controls button { width: 100%; } }
   </style>
 </head>
 <body>
@@ -112,7 +112,7 @@
     let currentUserCanManageAdministrators = false;
     let currentDisplayName = 'Guest';
 
-    const SYSTEM_ADMIN_USERNAME = 'T620godmode';
+    const SYSTEM_ADMIN_USERNAME = 'kolbularcancer';
 
     function status(message) { statusEl.textContent = message; }
     function isSystemAdministrator(member) { return !!member && typeof member === 'object' && member.isSystemAdministrator === true; }
@@ -369,10 +369,6 @@
     renameSelfButton.addEventListener('click', renameSelf);
 
     chatForm.addEventListener('submit', async event => {
-      event.preventEvent();
-    });
-
-    chatForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (!user || !db) return;
       const text = chatInput.value.trim().slice(0,1000);
@@ -406,11 +402,12 @@
 
         const enteredName = document.querySelector('#displayName').value.trim().slice(0,32);
         const primary = enteredName.toLowerCase() === SYSTEM_ADMIN_USERNAME.toLowerCase();
+        const displayName = primary ? 'admin' : enteredName || 'Guest';
         currentUserIsAdministrator = primary;
         currentUserCanManageAdministrators = primary;
-        currentDisplayName = primary ? 'System Administrator' : enteredName || 'Guest';
+        currentDisplayName = displayName;
 
-        addVideoTile('self', (primary ? 'System Administrator' : enteredName || 'You') + ' (you)', localStream, true, primary, user.user.uid);
+        addVideoTile('self', (primary ? displayName : enteredName || 'You') + ' (you)', localStream, true, primary, user.user.uid);
         updateCount();
         status('Connecting to the room…');
 
@@ -421,7 +418,7 @@
         await onDisconnect(memberRef).remove();
         await set(memberRef, {
           peerId,
-          name: enteredName || 'Guest',
+          name: displayName,
           isSystemAdministrator: primary,
           isPrimaryAdministrator: primary,
           isPromotedAdministrator: false,
