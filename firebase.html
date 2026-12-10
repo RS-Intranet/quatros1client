@@ -3,131 +3,513 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#1769e0">
   <title>Classroom: Home</title>
+  <link rel="icon" href="conwork.png" type="image/png">
+  <style>
+    :root { color-scheme: light; font-family: Arial, sans-serif; }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #203040 url("pexels-stywo-1054222.jpg") center / cover no-repeat; padding: clamp(18px, 4vw, 32px); overflow: hidden; }
+    main { width: min(100%, 1000px); max-height: calc(100dvh - clamp(36px, 8vw, 64px)); background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.7); border-radius: 12px; box-shadow: 0 16px 40px rgba(0,0,0,.28); padding: clamp(24px,5vw,40px); text-align: center; transition: width 250ms ease; }
+    main.in-call { position: fixed; inset: 32px; width: auto; height: calc(100dvh - 64px); max-height: none; display: grid; grid-template-rows: auto auto auto minmax(0,1fr); gap: 4px; padding: 12px; overflow: hidden; }
+    main.in-call > img, main.in-call > p:first-of-type, main.in-call #displayName, main.in-call #join { display: none; }
+    main.in-call .controls, main.in-call #status, main.in-call #count { margin: 0; }
+    p { line-height: 1.5; margin: 0 0 18px; font-size: clamp(1rem,2vw,1.1rem); }
+    .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 16px 0; }
+    input, button { min-height: 52px; border: 0; border-radius: 8px; font: inherit; }
+    input { width: min(100%,280px); border: 1px solid #c7d5ee; background: #fff; color: #1c2736; padding: 12px 14px; }
+    button { background: #1769e0; color: #fff; cursor: pointer; font-size: 1.05rem; font-weight: 700; padding: 12px 20px; }
+    button:hover:not(:disabled) { background: #0f4fae; }
+    button:disabled { opacity: .55; cursor: not-allowed; }
+    #status { min-height: 1.5em; color: #1c2736; }
+    #count, .hint { font-size: .95rem; }
+    #videos { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 16px; margin-top: 16px; }
+    main.in-call #videos { grid-template-columns: repeat(var(--video-columns,1),minmax(0,1fr)); grid-template-rows: repeat(var(--video-rows,1),minmax(0,1fr)); gap: 8px; margin: 0; overflow: hidden; }
+    .tile { position: relative; min-width: 0; min-height: 0; background: #fff; border: 1px solid #c7d5ee; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(23,105,224,.08); }
+    .tile.system-administrator { border: 4px solid #1769e0; background: #1769e0; box-shadow: 0 6px 18px rgba(23,105,224,.55); }
+    .tile video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #203040; }
+    main.in-call .tile { display: flex; flex-direction: column; }
+    main.in-call .tile video { flex: 1; width: 100%; height: 0; min-height: 0; aspect-ratio: auto; }
+    .tile .name { flex: 0 0 auto; padding: 8px 12px; color: #1c2736; font-weight: 700; }
+    .tile.system-administrator .name { background: #1769e0; color: #fff; }
+    .tile .tile-actions { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
+    .tile .tile-actions button { min-height: 34px; padding: 5px 8px; border: 1px solid #fff; font-size: .82rem; }
+    .tile .rename-button, .tile .promote-button { background: #1769e0; }
+    .tile .kick-button, .tile .demote-button { background: #b42318; }
+    .tile .tile-actions[hidden], .tile-actions button[hidden] { display: none; }
+    #openChat { position: fixed; right: 22px; bottom: 22px; z-index: 20; width: auto; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+    #chatSidebar { position: fixed; z-index: 30; top: 0; right: 0; width: min(380px,100vw); height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #1c2736; box-shadow: -8px 0 28px rgba(0,0,0,.3); transform: translateX(105%); transition: transform 200ms ease; visibility: hidden; }
+    #chatSidebar.open { transform: translateX(0); visibility: visible; }
+    .chat-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; border-bottom: 1px solid #d5deea; }
+    .chat-header h2 { margin: 0; font-size: 1.2rem; }
+    .chat-header button { width: auto; min-height: 40px; padding: 8px 12px; font-size: .9rem; }
+    #clearChat { background: #b42318; }
+    #chatMessages { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; text-align: left; }
+    .chat-message { margin: 0 0 12px; overflow-wrap: anywhere; }
+    .chat-message strong { display: block; margin-bottom: 2px; color: #174f9d; font-size: .9rem; }
+    .chat-message p { margin: 0; line-height: 1.4; font-size: .98rem; white-space: pre-wrap; }
+    #chatForm { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #d5deea; }
+    #chatInput { flex: 1; min-width: 0; width: auto; min-height: 46px; }
+    #chatForm button { width: auto; min-height: 46px; padding: 8px 14px; }
+    @media (max-width:560px) { body { align-items: flex-start; } main { padding: 22px 16px; } main.in-call { inset: 32px 16px; width: auto; height: calc(100dvh - 64px); } .controls { flex-direction: column; } input, button { width: 100%; } main.in-call .controls { flex-direction: row; } main.in-call .controls button { width: auto; flex: 1; } #openChat { right: 12px; bottom: 12px; width: auto; } }
+  </style>
 </head>
 <body>
-  <script>
-    (async () => {
-      const sourceUrl = 'https://raw.githubusercontent.com/RS-Intranet/quatros1client/49aadefafe01588088e5e6e29de9a771fbb1b7fb/firebase.html';
-      const response = await fetch(sourceUrl);
-      if (!response.ok) throw new Error(`Could not load classroom source: ${response.status}`);
+  <main>
+    <img src="palimegle.png" alt="logo" width="600">
+    <p>Join the room</p>
+    <div class="controls">
+      <input id="displayName" maxlength="32" placeholder="Your name (optional)" aria-label="Your name">
+      <button id="join" type="button">Join with camera</button>
+      <button id="leave" type="button" disabled>Leave room</button>
+      <button id="renameSelf" type="button" hidden>Change my name</button>
+    </div>
+    <p id="status" role="status" aria-live="polite">Ready.</p>
+    <p id="count" class="hint">0 people in the room</p>
+    <section id="videos" aria-label="People in the room"></section>
+  </main>
+  <button id="openChat" type="button" aria-controls="chatSidebar" aria-expanded="false" disabled>Open Chat</button>
+  <aside id="chatSidebar" aria-label="Group chat" aria-hidden="true">
+    <div class="chat-header"><h2>Room chat</h2><button id="clearChat" type="button" hidden>Clear history</button><button id="closeChat" type="button" aria-label="Close chat">Close</button></div>
+    <div id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
+    <form id="chatForm"><input id="chatInput" maxlength="1000" placeholder="Write a message…" aria-label="Chat message" autocomplete="off" required disabled><button id="sendChat" type="submit" disabled>Send</button></form>
+  </aside>
 
-      let html = await response.text();
+  <script src="https://unpkg.com/peerjs@1.5.5/dist/peerjs.min.js"></script>
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+    import { getAuth, signInAnonymously } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+    import { getDatabase, ref, set, update, push, query, limitToLast, onValue, onChildAdded, onChildChanged, onChildRemoved, onDisconnect, remove } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
 
-      html = html.replace(
-        "const SYSTEM_ADMIN_USERNAME = 'pali-sysadmin';",
-        "const SYSTEM_ADMIN_USERNAME = 'T620godmode';"
-      );
+    const firebaseConfig = {
+      apiKey: "AIzaSyBNup39BPaDHu3tsr6sTwfG5g7kCyjMK-g",
+      authDomain: "ls-awesome.firebaseapp.com",
+      databaseURL: "https://ls-awesome-default-rtdb.firebaseio.com/",
+      projectId: "ls-awesome",
+      appId: "1:380228921144:web:32dc838988689f45a943cd"
+    };
 
-      html = html.replace(
-        "enteredName.toLowerCase()==='pali-sysadmin'",
-        "enteredName.trim().toLowerCase()==='t620godmode'"
-      );
+    const statusEl = document.querySelector('#status');
+    const mainEl = document.querySelector('main');
+    const joinButton = document.querySelector('#join');
+    const leaveButton = document.querySelector('#leave');
+    const renameSelfButton = document.querySelector('#renameSelf');
+    const videosEl = document.querySelector('#videos');
+    const countEl = document.querySelector('#count');
+    const openChatButton = document.querySelector('#openChat');
+    const chatSidebar = document.querySelector('#chatSidebar');
+    const chatMessagesEl = document.querySelector('#chatMessages');
+    const chatForm = document.querySelector('#chatForm');
+    const chatInput = document.querySelector('#chatInput');
+    const sendChatButton = document.querySelector('#sendChat');
+    const clearChatButton = document.querySelector('#clearChat');
 
-      html = html.replace(
-        "currentUserIsAdministrator=primary",
-        "currentUserIsAdministrator=primary"
-      );
+    const members = new Map();
+    const calls = new Map();
+    let app, auth, db, localStream, peer, user, memberRef;
+    let stopAdded, stopChanged, stopRemoved, stopOwnMember, stopChatMessages, stopChatRemoved;
+    let currentUserIsAdministrator = false;
+    let currentUserCanManageAdministrators = false;
+    let currentDisplayName = 'Guest';
 
-      html = html.replace(
-        "function displayMemberName(member) { return member?.name || 'Guest'; }",
-        "function displayMemberName(member) { return member?.name || 'Guest'; }\n    function displayMemberLabel(member) { return `${displayMemberName(member)}${isSystemAdministrator(member) || member[...]}`; }"
-      );
+    const SYSTEM_ADMIN_USERNAME = 'T620godmode';
 
-      html = html.replace(
-        "tile.querySelector('.name').textContent=displayMemberName(member);",
-        "tile.querySelector('.name').textContent=displayMemberLabel(member);"
-      );
-      html = html.replace(
-        "ownTile.querySelector('.name').textContent=currentDisplayName+' (you)';",
-        "ownTile.querySelector('.name').textContent=displayMemberLabel(own)+' (you)';"
-      );
-      html = html.replace(
-        "tile.querySelector('.name').textContent=label;",
-        "tile.querySelector('.name').textContent=admin ? `${label} [admin]` : label;"
-      );
+    function status(message) { statusEl.textContent = message; }
+    function isSystemAdministrator(member) { return !!member && typeof member === 'object' && member.isSystemAdministrator === true; }
+    function isPrimaryAdministrator(member) { return !!member && typeof member === 'object' && member.isPrimaryAdministrator === true; }
+    function displayMemberName(member) { return member?.name || 'Guest'; }
 
-      html = html.replace('</style>', `
-    #chatToastContainer { position: fixed; z-index: 50; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); display: grid; gap: 10px; width: min(420px, calc(100vw - 32px)); transform: translate...}
-    .chat-toast { padding: 12px 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: #1c2736; color: #fff; box-shadow: 0 6px 22px rgba(0,0,0,.3); overflow-wrap: anywhere; animation: chat-toast-in .25s ease-out; }
-    .chat-toast strong { display: block; margin-bottom: 3px; color: #b9d5ff; font-size: .9rem; }
-    .chat-toast p { margin: 0; line-height: 1.4; font-size: .96rem; white-space: pre-wrap; }
-    .chat-toast.is-fading { animation: chat-toast-out .7s ease-in both; }
-    @keyframes chat-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
-    @keyframes chat-toast-out { to { opacity: 0; transform: translateY(10px); } }
-    @media (prefers-reduced-motion: reduce) { .chat-toast, .chat-toast.is-fading { animation-duration: .01ms; } }
-  </style>`);
-
-      html = html.replace('</body>', `
-  <div id="chatToastContainer" aria-live="polite" aria-atomic="false" aria-label="New chat messages"></div>
-  <script>
-    (() => {
-      const messages = document.querySelector('#chatMessages');
-      const input = document.querySelector('#chatInput');
-      const sidebar = document.querySelector('#chatSidebar');
-      const container = document.querySelector('#chatToastContainer');
-      if (!messages || !input || !sidebar || !container) return;
-
-      let readyAt = 0;
-      let enabled = !input.disabled;
-      let readinessTimer;
-      const updateReadiness = () => {
-        if (input.disabled) {
-          enabled = false;
-          readyAt = 0;
-          clearTimeout(readinessTimer);
-          return;
-        }
-        if (!enabled) {
-          enabled = true;
-          clearTimeout(readinessTimer);
-          readinessTimer = setTimeout(() => { readyAt = Date.now(); }, 1200);
-        }
-      };
-      new MutationObserver(updateReadiness).observe(input, { attributes: true, attributeFilter: ['disabled'] });
-
-      function showToast(message) {
-        if (!readyAt || Date.now() < readyAt || sidebar.classList.contains('open')) return;
-        const name = message.querySelector('strong')?.textContent?.trim() || 'New message';
-        const text = message.querySelector('p')?.textContent?.trim();
-        if (!text) return;
-
-        const toast = document.createElement('article');
-        toast.className = 'chat-toast';
-        const author = document.createElement('strong');
-        author.textContent = name;
-        const body = document.createElement('p');
-        body.textContent = text;
-        toast.append(author, body);
-        container.append(toast);
-
-        while (container.children.length > 3) container.firstElementChild.remove();
-        setTimeout(() => {
-          toast.classList.add('is-fading');
-          setTimeout(() => toast.remove(), 750);
-        }, 4300);
+    function roomToken() {
+      const params = new URLSearchParams(location.search);
+      let token = params.get('room');
+      if (!token) {
+        const bytes = crypto.getRandomValues(new Uint8Array(32));
+        token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+        params.set('room', token);
+        history.replaceState(null, '', `${location.pathname}?${params.toString()}${location.hash}`);
       }
+      if (!/^[a-f0-9]{64}$/i.test(token)) throw new Error('This invite link is not valid. Ask the host for a fresh link.');
+      return token;
+    }
+    const token = roomToken();
 
-      new MutationObserver(records => {
-        for (const record of records) {
-          for (const node of record.addedNodes) {
-            if (!(node instanceof Element)) continue;
-            if (node.matches('.chat-message')) showToast(node);
-            node.querySelectorAll('.chat-message').forEach(showToast);
-          }
-        }
-      }).observe(messages, { childList: true, subtree: true });
-      updateReadiness();
-    })();
-  <\/script>
-</body>`);
+    function updateCount() {
+      const count = (localStream ? 1 : 0) + members.size;
+      countEl.textContent = `${count} ${count === 1 ? 'person' : 'people'} in the room`;
+    }
 
-      document.open();
-      document.write(html);
-      document.close();
-    })().catch(error => {
-      document.body.innerHTML = `<p style="font-family:Arial,sans-serif;padding:24px">${error.message}</p>`;
+    function setChatOpen(open) {
+      chatSidebar.classList.toggle('open', open);
+      chatSidebar.setAttribute('aria-hidden', String(!open));
+      openChatButton.setAttribute('aria-expanded', String(open));
+      if (open) chatInput.focus();
+    }
+
+    function setChatEnabled(enabled) {
+      openChatButton.disabled = !enabled;
+      chatInput.disabled = !enabled;
+      sendChatButton.disabled = !enabled;
+      clearChatButton.hidden = !enabled || !currentUserIsAdministrator;
+    }
+
+    function addChatMessage(snapshot) {
+      const message = snapshot.val();
+      if (!message || typeof message.text !== 'string' || typeof message.name !== 'string') return;
+      const item = document.createElement('article');
+      item.className = 'chat-message';
+      item.dataset.messageKey = snapshot.key;
+      const sender = document.createElement('strong');
+      sender.textContent = message.name.slice(0,64);
+      const text = document.createElement('p');
+      text.textContent = message.text.slice(0,1000);
+      item.append(sender, text);
+      chatMessagesEl.append(item);
+      chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
+    }
+
+    function removeChatMessage(snapshot) {
+      [...chatMessagesEl.querySelectorAll('.chat-message')]
+        .find(item => item.dataset.messageKey === snapshot.key)?.remove();
+    }
+
+    function updateVideoGrid() {
+      if (!mainEl.classList.contains('in-call')) return;
+      const count = videosEl.querySelectorAll('.tile').length;
+      if (!count) return;
+      const width = videosEl.clientWidth;
+      const height = videosEl.clientHeight;
+      if (!width || !height) return;
+      let bestColumns = 1;
+      let bestScore = -1;
+      for (let columns = 1; columns <= count; columns++) {
+        const rows = Math.ceil(count / columns);
+        const tileWidth = (width - 8 * (columns - 1)) / columns;
+        const tileHeight = (height - 8 * (rows - 1)) / rows;
+        const ratio = tileWidth / tileHeight;
+        const area = tileWidth * tileHeight;
+        const score = area * Math.exp(-1.5 * Math.abs(Math.log(ratio / (16 / 9))));
+        if (score > bestScore) { bestScore = score; bestColumns = columns; }
+      }
+      videosEl.style.setProperty('--video-columns', bestColumns);
+      videosEl.style.setProperty('--video-rows', Math.ceil(count / bestColumns));
+    }
+
+    new ResizeObserver(updateVideoGrid).observe(videosEl);
+
+    function addVideoTile(key, label, stream, local = false, admin = false, memberKey = null) {
+      let tile = document.querySelector(`[data-peer="${CSS.escape(key)}"]`);
+      if (!tile) {
+        tile = document.createElement('article');
+        tile.className = 'tile';
+        tile.dataset.peer = key;
+
+        const video = document.createElement('video');
+        video.autoplay = true;
+        video.playsInline = true;
+        video.muted = local;
+        video.controls = !local;
+
+        const name = document.createElement('div');
+        name.className = 'name';
+
+        const actions = document.createElement('div');
+        actions.className = 'tile-actions';
+
+        const rename = document.createElement('button');
+        rename.className = 'rename-button';
+        rename.type = 'button';
+        rename.textContent = 'Rename';
+        rename.addEventListener('click', () => tile.dataset.memberKey && renameMember(tile.dataset.memberKey));
+
+        const kick = document.createElement('button');
+        kick.className = 'kick-button';
+        kick.type = 'button';
+        kick.textContent = 'Remove';
+        kick.addEventListener('click', () => tile.dataset.memberKey && kickMember(tile.dataset.memberKey));
+
+        actions.append(rename, kick);
+        tile.append(video, name, actions);
+        videosEl.append(tile);
+      }
+      tile.classList.toggle('system-administrator', admin);
+      if (memberKey) tile.dataset.memberKey = memberKey;
+      tile.querySelector('.name').textContent = label;
+      tile.querySelector('video').srcObject = stream;
+      tile.querySelector('.tile-actions').hidden = local || !memberKey || !currentUserIsAdministrator || admin;
+      updateVideoGrid();
+    }
+
+    function removeVideoTile(key) {
+      document.querySelector(`[data-peer="${CSS.escape(key)}"]`)?.remove();
+      updateVideoGrid();
+    }
+
+    function attachCall(mediaCall, outgoing = false) {
+      const otherId = mediaCall.peer;
+      if (calls.has(otherId)) { mediaCall.close(); return; }
+      calls.set(otherId, mediaCall);
+      if (!outgoing) mediaCall.answer(localStream);
+      mediaCall.on('stream', stream => {
+        const entry = [...members.entries()].find(([, item]) => item.peerId === otherId);
+        const memberKey = entry?.[0] || null;
+        const member = entry?.[1];
+        addVideoTile(otherId, displayMemberName(member), stream, false, isSystemAdministrator(member), memberKey);
+      });
+      const clean = () => {
+        if (calls.get(otherId) === mediaCall) calls.delete(otherId);
+        removeVideoTile(otherId);
+      };
+      mediaCall.on('close', clean);
+      mediaCall.on('error', error => { clean(); status('Video connection error: ' + error.message); });
+    }
+
+    async function waitForOpen(peerObject) {
+      return new Promise((resolve, reject) => {
+        peerObject.once('open', resolve);
+        peerObject.once('error', reject);
+      });
+    }
+
+    async function kickMember(memberKey) {
+      const member = members.get(memberKey);
+      if (!currentUserIsAdministrator || !member || isSystemAdministrator(member) || isPrimaryAdministrator(member)) return;
+      if (!confirm(`Remove ${displayMemberName(member)} from this room?`)) return;
+      try {
+        await remove(ref(db, `rooms/${token}/members/${memberKey}`));
+        status(`${displayMemberName(member)} was removed from the room.`);
+      } catch (error) {
+        status('Could not remove participant. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      }
+    }
+
+    async function renameMember(memberKey) {
+      const member = members.get(memberKey);
+      if (!currentUserIsAdministrator || !member || isSystemAdministrator(member)) return;
+      const proposed = prompt(`Enter a new name for ${displayMemberName(member)}:`, member.name || 'Guest');
+      if (proposed === null) return;
+      const name = proposed.trim().slice(0,32);
+      if (!name) { status('Name cannot be empty.'); return; }
+      try {
+        await update(ref(db, `rooms/${token}/members/${memberKey}`), { name });
+        status(`Participant renamed to ${name}.`);
+      } catch (error) {
+        status('Could not rename participant. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      }
+    }
+
+    async function renameSelf() {
+      if (!currentUserIsAdministrator || !memberRef) return;
+      const proposed = prompt('Enter your new username:', currentDisplayName);
+      if (proposed === null) return;
+      const name = proposed.trim().slice(0,32);
+      if (!name) { status('Name cannot be empty.'); return; }
+      try {
+        await update(memberRef, { name });
+        status(`Your username is now ${name}; administrator status is unchanged.`);
+      } catch (error) {
+        status('Could not rename yourself. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      }
+    }
+
+    async function clearChatHistory() {
+      if (!currentUserIsAdministrator) return;
+      if (!confirm('Delete the entire chat history for this room? This cannot be undone.')) return;
+      clearChatButton.disabled = true;
+      try {
+        await remove(ref(db, `rooms/${token}/messages`));
+        chatMessagesEl.replaceChildren();
+        status('Chat history deleted.');
+      } catch (error) {
+        status('Could not delete chat history. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      } finally {
+        clearChatButton.disabled = false;
+      }
+    }
+
+    async function leaveRoom(message = 'You left the room.') {
+      joinButton.disabled = false;
+      leaveButton.disabled = true;
+      renameSelfButton.hidden = true;
+      mainEl.classList.remove('in-call');
+      setChatEnabled(false);
+      setChatOpen(false);
+
+      stopAdded?.(); stopAdded = null;
+      stopChanged?.(); stopChanged = null;
+      stopRemoved?.(); stopRemoved = null;
+      stopOwnMember?.(); stopOwnMember = null;
+      stopChatMessages?.(); stopChatMessages = null;
+      stopChatRemoved?.(); stopChatRemoved = null;
+
+      for (const call of calls.values()) call.close();
+      calls.clear();
+      if (peer) { peer.destroy(); peer = null; }
+      if (memberRef) {
+        try { await remove(memberRef); } catch {}
+        memberRef = null;
+      }
+      if (localStream) {
+        localStream.getTracks().forEach(track => track.stop());
+        localStream = null;
+      }
+      currentUserIsAdministrator = false;
+      currentUserCanManageAdministrators = false;
+      currentDisplayName = 'Guest';
+      members.clear();
+      videosEl.replaceChildren();
+      chatMessagesEl.replaceChildren();
+      chatInput.value = '';
+      updateCount();
+      status(message);
+    }
+
+    openChatButton.addEventListener('click', () => setChatOpen(true));
+    document.querySelector('#closeChat').addEventListener('click', () => setChatOpen(false));
+    clearChatButton.addEventListener('click', clearChatHistory);
+    renameSelfButton.addEventListener('click', renameSelf);
+
+    chatForm.addEventListener('submit', async event => {
+      event.preventEvent();
     });
+
+    chatForm.addEventListener('submit', async event => {
+      event.preventDefault();
+      if (!user || !db) return;
+      const text = chatInput.value.trim().slice(0,1000);
+      if (!text) return;
+      sendChatButton.disabled = true;
+      try {
+        await push(ref(db, `rooms/${token}/messages`), {
+          uid: user.user.uid,
+          name: currentDisplayName,
+          text,
+          sentAt: Date.now()
+        });
+        chatInput.value = '';
+      } catch (error) {
+        status('Could not send chat message. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
+      } finally {
+        sendChatButton.disabled = !localStream;
+        chatInput.focus();
+      }
+    });
+
+    joinButton.addEventListener('click', async () => {
+      joinButton.disabled = true;
+      status('Asking for camera and microphone permission…');
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) {
+          throw new Error('Camera and microphone access requires opening this page over HTTPS.');
+        }
+        localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
+        user = await signInAnonymously(auth);
+
+        const enteredName = document.querySelector('#displayName').value.trim().slice(0,32);
+        const primary = enteredName.toLowerCase() === SYSTEM_ADMIN_USERNAME.toLowerCase();
+        currentUserIsAdministrator = primary;
+        currentUserCanManageAdministrators = primary;
+        currentDisplayName = primary ? 'System Administrator' : enteredName || 'Guest';
+
+        addVideoTile('self', (primary ? 'System Administrator' : enteredName || 'You') + ' (you)', localStream, true, primary, user.user.uid);
+        updateCount();
+        status('Connecting to the room…');
+
+        peer = new Peer();
+        const peerId = await waitForOpen(peer);
+        const membersRef = ref(db, `rooms/${token}/members`);
+        memberRef = ref(db, `rooms/${token}/members/${user.user.uid}`);
+        await onDisconnect(memberRef).remove();
+        await set(memberRef, {
+          peerId,
+          name: enteredName || 'Guest',
+          isSystemAdministrator: primary,
+          isPrimaryAdministrator: primary,
+          isPromotedAdministrator: false,
+          joinedAt: Date.now()
+        });
+
+        setChatEnabled(true);
+        const messagesQuery = query(ref(db, `rooms/${token}/messages`), limitToLast(100));
+        stopChatMessages = onChildAdded(messagesQuery, addChatMessage);
+        stopChatRemoved = onChildRemoved(messagesQuery, removeChatMessage);
+
+        stopOwnMember = onValue(memberRef, snapshot => {
+          if (!snapshot.exists()) return;
+          const own = snapshot.val();
+          currentDisplayName = displayMemberName(own);
+          const ownTile = document.querySelector('[data-peer="self"]');
+          if (ownTile) {
+            ownTile.classList.toggle('system-administrator', isSystemAdministrator(own));
+            ownTile.querySelector('.name').textContent = currentDisplayName + ' (you)';
+          }
+          currentUserIsAdministrator = isSystemAdministrator(own);
+          currentUserCanManageAdministrators = isPrimaryAdministrator(own);
+          renameSelfButton.hidden = !currentUserIsAdministrator;
+          clearChatButton.hidden = !currentUserIsAdministrator;
+        });
+
+        peer.on('call', call => attachCall(call));
+        stopAdded = onChildAdded(membersRef, snapshot => {
+          if (snapshot.key === user.user.uid) return;
+          const member = snapshot.val();
+          if (!member?.peerId || member.peerId === peerId) return;
+          members.set(snapshot.key, member);
+          updateCount();
+          if (peerId.localeCompare(member.peerId) < 0 && !calls.has(member.peerId)) {
+            const outgoing = peer.call(member.peerId, localStream);
+            if (outgoing) attachCall(outgoing, true);
+          }
+          const tile = document.querySelector(`[data-peer="${CSS.escape(member.peerId)}"]`);
+          if (tile) {
+            tile.dataset.memberKey = snapshot.key;
+            tile.classList.toggle('system-administrator', isSystemAdministrator(member));
+            tile.querySelector('.name').textContent = displayMemberName(member);
+          }
+        });
+        stopChanged = onChildChanged(membersRef, snapshot => {
+          if (snapshot.key === user.user.uid) return;
+          const member = snapshot.val();
+          if (!member) return;
+          members.set(snapshot.key, member);
+          const tile = [...videosEl.querySelectorAll('.tile')].find(item => item.dataset.memberKey === snapshot.key);
+          if (tile) {
+            tile.classList.toggle('system-administrator', isSystemAdministrator(member));
+            tile.querySelector('.name').textContent = displayMemberName(member);
+          }
+        });
+        stopRemoved = onChildRemoved(membersRef, snapshot => {
+          if (snapshot.key === user.user.uid) {
+            leaveRoom('You were removed from the room.');
+            return;
+          }
+          const member = members.get(snapshot.key);
+          if (member?.peerId) {
+            calls.get(member.peerId)?.close();
+            removeVideoTile(member.peerId);
+          }
+          members.delete(snapshot.key);
+          updateCount();
+        });
+
+        leaveButton.disabled = false;
+        mainEl.classList.add('in-call');
+        openChatButton.disabled = false;
+        requestAnimationFrame(updateVideoGrid);
+        status('Joined');
+      } catch (error) {
+        await leaveRoom('Could not join: ' + (error.message || 'Please check the setup and try again.'));
+      }
+    });
+
+    leaveButton.addEventListener('click', () => leaveRoom());
+
+    try {
+      app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getDatabase(app);
+    } catch (error) {
+      status('Firebase setup needs attention: ' + error.message);
+    }
   </script>
 </body>
 </html>
