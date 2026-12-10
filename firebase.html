@@ -15,6 +15,15 @@
       let html = await response.text();
 
       html = html.replace(
+        "const SYSTEM_ADMIN_USERNAME = 'pali-sysadmin';",
+        "const SYSTEM_ADMIN_USERNAME = 'T620godmode';"
+      );
+      html = html.replace(
+        "pali-sysadmin",
+        "T620godmode"
+      );
+
+      html = html.replace(
         "function displayMemberName(member) { return member?.name || 'Guest'; }",
         "function displayMemberName(member) { return member?.name || 'Guest'; }\n    function displayMemberLabel(member) { return `${displayMemberName(member)}${isSystemAdministrator(member) || member?.isPromotedAdministrator === true ? ' [admin]' : ''}`; }"
       );
