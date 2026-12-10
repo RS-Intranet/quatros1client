@@ -31,6 +31,80 @@
         "tile.querySelector('.name').textContent=admin ? `${label} [admin]` : label;"
       );
 
+      html = html.replace('</style>', `
+    #chatToastContainer { position: fixed; z-index: 50; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); display: grid; gap: 10px; width: min(420px, calc(100vw - 32px)); transform: translateX(-50%); pointer-events: none; }
+    .chat-toast { padding: 12px 16px; border: 1px solid rgba(255,255,255,.2); border-radius: 10px; background: #1c2736; color: #fff; box-shadow: 0 6px 22px rgba(0,0,0,.3); overflow-wrap: anywhere; animation: chat-toast-in .22s ease-out both; }
+    .chat-toast strong { display: block; margin-bottom: 3px; color: #b9d5ff; font-size: .9rem; }
+    .chat-toast p { margin: 0; line-height: 1.4; font-size: .96rem; white-space: pre-wrap; }
+    .chat-toast.is-fading { animation: chat-toast-out .7s ease-in both; }
+    @keyframes chat-toast-in { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+    @keyframes chat-toast-out { to { opacity: 0; transform: translateY(10px); } }
+    @media (prefers-reduced-motion: reduce) { .chat-toast, .chat-toast.is-fading { animation-duration: .01ms; } }
+  </style>`);
+      html = html.replace('</body>', `
+  <div id="chatToastContainer" aria-live="polite" aria-atomic="false" aria-label="New chat messages"></div>
+  <script>
+    (() => {
+      const messages = document.querySelector('#chatMessages');
+      const input = document.querySelector('#chatInput');
+      const sidebar = document.querySelector('#chatSidebar');
+      const container = document.querySelector('#chatToastContainer');
+      if (!messages || !input || !sidebar || !container) return;
+
+      let readyAt = 0;
+      let enabled = !input.disabled;
+      let readinessTimer;
+      const updateReadiness = () => {
+        if (input.disabled) {
+          enabled = false;
+          readyAt = 0;
+          clearTimeout(readinessTimer);
+          return;
+        }
+        if (!enabled) {
+          enabled = true;
+          clearTimeout(readinessTimer);
+          readinessTimer = setTimeout(() => { readyAt = Date.now(); }, 1200);
+        }
+      };
+      new MutationObserver(updateReadiness).observe(input, { attributes: true, attributeFilter: ['disabled'] });
+
+      function showToast(message) {
+        if (!readyAt || Date.now() < readyAt || sidebar.classList.contains('open')) return;
+        const name = message.querySelector('strong')?.textContent?.trim() || 'New message';
+        const text = message.querySelector('p')?.textContent?.trim();
+        if (!text) return;
+
+        const toast = document.createElement('article');
+        toast.className = 'chat-toast';
+        const author = document.createElement('strong');
+        author.textContent = name;
+        const body = document.createElement('p');
+        body.textContent = text;
+        toast.append(author, body);
+        container.append(toast);
+
+        while (container.children.length > 3) container.firstElementChild.remove();
+        setTimeout(() => {
+          toast.classList.add('is-fading');
+          setTimeout(() => toast.remove(), 750);
+        }, 4300);
+      }
+
+      new MutationObserver(records => {
+        for (const record of records) {
+          for (const node of record.addedNodes) {
+            if (!(node instanceof Element)) continue;
+            if (node.matches('.chat-message')) showToast(node);
+            node.querySelectorAll('.chat-message').forEach(showToast);
+          }
+        }
+      }).observe(messages, { childList: true, subtree: true });
+      updateReadiness();
+    })();
+  <\/script>
+</body>`);
+
       document.open();
       document.write(html);
       document.close();
