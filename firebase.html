@@ -18,15 +18,22 @@
         "const SYSTEM_ADMIN_USERNAME = 'pali-sysadmin';",
         "const SYSTEM_ADMIN_USERNAME = 'T620godmode';"
       );
+
       html = html.replace(
-        "pali-sysadmin",
-        "T620godmode"
+        "enteredName.toLowerCase()==='pali-sysadmin'",
+        "enteredName.trim().toLowerCase()==='t620godmode'"
+      );
+
+      html = html.replace(
+        "currentUserIsAdministrator=primary",
+        "currentUserIsAdministrator=primary"
       );
 
       html = html.replace(
         "function displayMemberName(member) { return member?.name || 'Guest'; }",
         "function displayMemberName(member) { return member?.name || 'Guest'; }\n    function displayMemberLabel(member) { return `${displayMemberName(member)}${isSystemAdministrator(member) || member?.isPromotedAdministrator === true ? ' [admin]' : ''}`; }"
       );
+
       html = html.replace(
         "tile.querySelector('.name').textContent=displayMemberName(member);",
         "tile.querySelector('.name').textContent=displayMemberLabel(member);"
@@ -50,6 +57,7 @@
     @keyframes chat-toast-out { to { opacity: 0; transform: translateY(10px); } }
     @media (prefers-reduced-motion: reduce) { .chat-toast, .chat-toast.is-fading { animation-duration: .01ms; } }
   </style>`);
+
       html = html.replace('</body>', `
   <div id="chatToastContainer" aria-live="polite" aria-atomic="false" aria-label="New chat messages"></div>
   <script>
