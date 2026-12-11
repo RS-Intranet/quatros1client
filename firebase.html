@@ -10,9 +10,9 @@
     :root { color-scheme: light; font-family: Arial, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #203040 url("pexels-stywo-1054222.jpg") center / cover no-repeat; }
-    main { width: min(100%, 1000px); max-height: calc(100dvh - clamp(36px, 8vw, 64px)); background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.7); border-radius: 12px; box-shadow: 0 16px 48px rgba(0,0,0,.3); padding: 28px; text-align: center; overflow: auto; }
+    main { width: min(100%, 1000px); max-height: calc(100dvh - clamp(36px, 8vw, 64px)); overflow: auto; background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.7); border-radius: 12px; box-shadow: 0 16px 50px rgba(0,0,0,.25); padding: clamp(20px,4vw,32px); text-align: center; }
     main.in-call { position: fixed; inset: 32px; width: auto; height: calc(100dvh - 64px); max-height: none; display: grid; grid-template-rows: auto auto auto minmax(0,1fr); gap: 4px; padding: 12px; overflow: hidden; }
-    main.in-call > img, main.in-call > p:first-of-type, main.in-call #displayName, main.in-call #join { display: none; }
+    main.in-call > img, main.in-call > p:first-of-type, main.in-call #displayName, main.in-call #joinCode, main.in-call #join { display: none; }
     main.in-call .controls, main.in-call #status, main.in-call #count { margin: 0; }
     p { line-height: 1.5; margin: 0 0 18px; font-size: clamp(1rem,2vw,1.1rem); }
     .controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center; margin: 16px 0; }
@@ -26,32 +26,42 @@
     #videos { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 16px; margin-top: 16px; }
     main.in-call #videos { grid-template-columns: repeat(var(--video-columns,1),minmax(0,1fr)); grid-template-rows: repeat(var(--video-rows,1),minmax(0,1fr)); gap: 8px; margin: 0; overflow: hidden; }
     .tile { position: relative; min-width: 0; min-height: 0; background: #fff; border: 1px solid #c7d5ee; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(23,105,224,.08); }
-    .tile.system-administrator { border: 4px solid #1769e0; background: #1769e0; box-shadow: 0 6px 18px rgba(23,105,224,.55); }
+    .tile.administrator { border: 4px solid #1769e0; background: #1769e0; box-shadow: 0 6px 18px rgba(23,105,224,.55); }
+    .tile.sysmaster { border: 4px solid #111; background: #111; box-shadow: 0 6px 18px rgba(0,0,0,.55); }
     .tile video { display: block; width: 100%; aspect-ratio: 16/9; object-fit: cover; background: #203040; }
     main.in-call .tile { display: flex; flex-direction: column; }
     main.in-call .tile video { flex: 1; width: 100%; height: 0; min-height: 0; aspect-ratio: auto; }
     .tile .name { flex: 0 0 auto; padding: 8px 12px; color: #1c2736; font-weight: 700; }
-    .tile.system-administrator .name { background: #1769e0; color: #fff; }
+    .tile.administrator .name { background: #1769e0; color: #fff; }
+    .tile.sysmaster .name { background: #111; color: #fff; }
     .tile .tile-actions { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
     .tile .tile-actions button { min-height: 34px; padding: 5px 8px; border: 1px solid #fff; font-size: .82rem; }
     .tile .rename-button, .tile .promote-button { background: #1769e0; }
     .tile .kick-button, .tile .demote-button { background: #b42318; }
-    .tile .tile-actions[hidden], .tile-actions button[hidden] { display: none; }
+    .tile-actions[hidden], .tile-actions button[hidden] { display: none; }
     #openChat { position: fixed; right: 22px; bottom: 22px; z-index: 20; width: auto; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
-    #chatSidebar { position: fixed; z-index: 30; top: 0; right: 0; width: min(380px,100vw); height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #1c2736; box-shadow: -8px 0 28px rgba(0,0,0,.25); transform: translateX(105%); visibility: hidden; transition: transform .2s ease, visibility .2s; }
+    #chatSidebar { position: fixed; z-index: 30; top: 0; right: 0; width: min(380px,100vw); height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #1c2736; box-shadow: -8px 0 30px rgba(0,0,0,.25); transform: translateX(102%); visibility: hidden; transition: transform .18s ease, visibility .18s ease; }
     #chatSidebar.open { transform: translateX(0); visibility: visible; }
+    #chatSidebar.admin-theme { background: #edf5ff; border-left: 5px solid #1769e0; }
     .chat-header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 16px; border-bottom: 1px solid #d5deea; }
     .chat-header h2 { margin: 0; font-size: 1.2rem; }
-    .chat-header button { width: auto; min-height: 40px; padding: 8px 12px; font-size: .9rem; }
-    #clearChat { background: #b42318; }
+    .chat-tabs { display: flex; gap: 8px; padding: 10px 12px 0; }
+    .chat-tabs button { min-height: 38px; padding: 7px 10px; font-size: .86rem; }
+    .chat-tabs button.active { background: #111; }
+    .chat-header button, .chat-tabs button { width: auto; }
+    #clearChat, #clearAdminChat { background: #b42318; }
+    #kickAll { background: #111; }
     #chatMessages { flex: 1; min-height: 0; overflow-y: auto; padding: 14px; text-align: left; }
     .chat-message { margin: 0 0 12px; overflow-wrap: anywhere; }
     .chat-message strong { display: block; margin-bottom: 2px; color: #174f9d; font-size: .9rem; }
+    .chat-message.sysmaster-message strong { color: #111; }
+    .chat-message.administrator-message p { background: #d9eaff; border-left: 4px solid #1769e0; padding: 8px; border-radius: 6px; }
     .chat-message p { margin: 0; line-height: 1.4; font-size: .98rem; white-space: pre-wrap; }
+    .delete-message { min-height: 28px; margin-top: 6px; padding: 3px 8px; background: #b42318; font-size: .78rem; }
     #chatForm { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #d5deea; }
     #chatInput { flex: 1; min-width: 0; width: auto; min-height: 46px; }
     #chatForm button { width: auto; min-height: 46px; padding: 8px 14px; }
-    @media (max-width:560px) { body { align-items: flex-start; } main { padding: 22px 16px; } main.in-call { inset: 32px 16px; width: auto; height: calc(100dvh - 64px); } .controls { flex-direction: column; } .controls input, .controls button { width: 100%; } }
+    @media (max-width:560px) { body { align-items: flex-start; } main { padding: 22px 16px; } main.in-call { inset: 32px 16px; width: auto; height: calc(100dvh - 64px); } .controls { flex-direction: column; } }
   </style>
 </head>
 <body>
@@ -60,6 +70,7 @@
     <p>Join the room</p>
     <div class="controls">
       <input id="displayName" maxlength="32" placeholder="Your name (optional)" aria-label="Your name">
+      <input id="joinCode" maxlength="32" placeholder="Administrator code (optional)" aria-label="Administrator code">
       <button id="join" type="button">Join with camera</button>
       <button id="leave" type="button" disabled>Leave room</button>
       <button id="renameSelf" type="button" hidden>Change my name</button>
@@ -70,7 +81,19 @@
   </main>
   <button id="openChat" type="button" aria-controls="chatSidebar" aria-expanded="false" disabled>Open Chat</button>
   <aside id="chatSidebar" aria-label="Group chat" aria-hidden="true">
-    <div class="chat-header"><h2>Room chat</h2><button id="clearChat" type="button" hidden>Clear history</button><button id="closeChat" type="button" aria-label="Close chat">Close</button></div>
+    <div class="chat-header">
+      <h2 id="chatTitle">Room chat</h2>
+      <div>
+        <button id="clearChat" type="button" hidden>Clear history</button>
+        <button id="clearAdminChat" type="button" hidden>Clear admin chat</button>
+        <button id="kickAll" type="button" hidden>Kick everyone</button>
+        <button id="closeChat" type="button" aria-label="Close chat">Close</button>
+      </div>
+    </div>
+    <div class="chat-tabs" id="chatTabs" hidden>
+      <button id="userChatTab" class="active" type="button">User chat</button>
+      <button id="adminChatTab" type="button">Admins</button>
+    </div>
     <div id="chatMessages" role="log" aria-live="polite" aria-relevant="additions"></div>
     <form id="chatForm"><input id="chatInput" maxlength="1000" placeholder="Write a message…" aria-label="Chat message" autocomplete="off" required disabled><button id="sendChat" type="submit" disabled>Send</button></form>
   </aside>
@@ -98,25 +121,32 @@
     const countEl = document.querySelector('#count');
     const openChatButton = document.querySelector('#openChat');
     const chatSidebar = document.querySelector('#chatSidebar');
+    const chatTitle = document.querySelector('#chatTitle');
+    const chatTabs = document.querySelector('#chatTabs');
     const chatMessagesEl = document.querySelector('#chatMessages');
     const chatForm = document.querySelector('#chatForm');
     const chatInput = document.querySelector('#chatInput');
     const sendChatButton = document.querySelector('#sendChat');
     const clearChatButton = document.querySelector('#clearChat');
+    const clearAdminChatButton = document.querySelector('#clearAdminChat');
+    const kickAllButton = document.querySelector('#kickAll');
 
     const members = new Map();
     const calls = new Map();
     let app, auth, db, localStream, peer, user, memberRef;
-    let stopAdded, stopChanged, stopRemoved, stopOwnMember, stopChatMessages, stopChatRemoved;
-    let currentUserIsAdministrator = false;
-    let currentUserCanManageAdministrators = false;
+    let stopAdded, stopChanged, stopRemoved, stopOwnMember, stopUserMessages, stopUserRemoved, stopAdminMessages, stopAdminRemoved;
+    let currentUserIsAdmin = false;
+    let currentUserIsSysmaster = false;
     let currentDisplayName = 'Guest';
+    let activeChat = 'user';
 
-    const SYSTEM_ADMIN_USERNAME = 'kolbularcancer';
+    const ADMIN_CODE = 'pali-sysadmin';
+    const SYSMASTER_CODE = 'kolbularcancer';
 
     function status(message) { statusEl.textContent = message; }
-    function isSystemAdministrator(member) { return !!member && typeof member === 'object' && member.isSystemAdministrator === true; }
-    function isPrimaryAdministrator(member) { return !!member && typeof member === 'object' && member.isPrimaryAdministrator === true; }
+    function isSysmaster(member) { return !!member?.isSysmaster; }
+    function isAdministrator(member) { return !!member?.isAdministrator || !!member?.isPrimaryAdministrator || !!member?.isPromotedAdministrator; }
+    function isAdminOrSysmaster(member) { return isSysmaster(member) || isAdministrator(member); }
     function displayMemberName(member) { return member?.name || 'Guest'; }
 
     function roomToken() {
@@ -145,31 +175,59 @@
       if (open) chatInput.focus();
     }
 
+    function applyChatTheme() {
+      const adminView = activeChat === 'admin';
+      chatSidebar.classList.toggle('admin-theme', adminView);
+      chatTitle.textContent = adminView ? 'Admins only' : 'Room chat';
+      document.querySelector('#userChatTab').classList.toggle('active', !adminView);
+      document.querySelector('#adminChatTab').classList.toggle('active', adminView);
+      chatMessagesEl.replaceChildren();
+    }
+
     function setChatEnabled(enabled) {
       openChatButton.disabled = !enabled;
       chatInput.disabled = !enabled;
       sendChatButton.disabled = !enabled;
-      clearChatButton.hidden = !enabled || !currentUserIsAdministrator;
+      chatTabs.hidden = !currentUserIsAdmin && !currentUserIsSysmaster;
+      clearChatButton.hidden = !enabled || (!currentUserIsAdmin && !currentUserIsSysmaster);
+      clearAdminChatButton.hidden = !enabled || !currentUserIsSysmaster;
+      kickAllButton.hidden = !enabled || !currentUserIsSysmaster;
+      applyChatTheme();
     }
 
-    function addChatMessage(snapshot) {
+    function addChatMessage(snapshot, adminChat = false) {
       const message = snapshot.val();
       if (!message || typeof message.text !== 'string' || typeof message.name !== 'string') return;
       const item = document.createElement('article');
       item.className = 'chat-message';
       item.dataset.messageKey = snapshot.key;
+      if (message.role === 'sysmaster') item.classList.add('sysmaster-message');
+      if (message.role === 'administrator') item.classList.add('administrator-message');
+
       const sender = document.createElement('strong');
-      sender.textContent = message.name.slice(0,64);
+      sender.textContent = message.role === 'sysmaster' ? `[sysmaster] ${message.name.slice(0,64)}` : message.name.slice(0,64);
+
       const text = document.createElement('p');
       text.textContent = message.text.slice(0,1000);
       item.append(sender, text);
+
+      if (currentUserIsSysmaster) {
+        const removeButton = document.createElement('button');
+        removeButton.type = 'button';
+        removeButton.className = 'delete-message';
+        removeButton.textContent = 'Delete message';
+        removeButton.addEventListener('click', async () => {
+          const path = `rooms/${token}/${adminChat ? 'adminMessages' : 'messages'}/${snapshot.key}`;
+          await remove(ref(db, path));
+        });
+        item.append(removeButton);
+      }
       chatMessagesEl.append(item);
       chatMessagesEl.scrollTop = chatMessagesEl.scrollHeight;
     }
 
     function removeChatMessage(snapshot) {
-      [...chatMessagesEl.querySelectorAll('.chat-message')]
-        .find(item => item.dataset.messageKey === snapshot.key)?.remove();
+      [...chatMessagesEl.querySelectorAll('.chat-message')].find(item => item.dataset.messageKey === snapshot.key)?.remove();
     }
 
     function updateVideoGrid() {
@@ -193,10 +251,9 @@
       videosEl.style.setProperty('--video-columns', bestColumns);
       videosEl.style.setProperty('--video-rows', Math.ceil(count / bestColumns));
     }
-
     new ResizeObserver(updateVideoGrid).observe(videosEl);
 
-    function addVideoTile(key, label, stream, local = false, admin = false, memberKey = null) {
+    function addVideoTile(key, label, stream, local = false, role = 'user', memberKey = null) {
       let tile = document.querySelector(`[data-peer="${CSS.escape(key)}"]`);
       if (!tile) {
         tile = document.createElement('article');
@@ -227,15 +284,37 @@
         kick.textContent = 'Remove';
         kick.addEventListener('click', () => tile.dataset.memberKey && kickMember(tile.dataset.memberKey));
 
-        actions.append(rename, kick);
+        const promote = document.createElement('button');
+        promote.className = 'promote-button';
+        promote.type = 'button';
+        promote.textContent = 'Make admin';
+        promote.addEventListener('click', () => tile.dataset.memberKey && setAdministrator(tile.dataset.memberKey, true));
+
+        const demote = document.createElement('button');
+        demote.className = 'demote-button';
+        demote.type = 'button';
+        demote.textContent = 'Make user';
+        demote.addEventListener('click', () => tile.dataset.memberKey && setAdministrator(tile.dataset.memberKey, false));
+
+        actions.append(rename, kick, promote, demote);
         tile.append(video, name, actions);
         videosEl.append(tile);
       }
-      tile.classList.toggle('system-administrator', admin);
+      tile.classList.toggle('sysmaster', role === 'sysmaster');
+      tile.classList.toggle('administrator', role === 'administrator');
       if (memberKey) tile.dataset.memberKey = memberKey;
       tile.querySelector('.name').textContent = label;
       tile.querySelector('video').srcObject = stream;
-      tile.querySelector('.tile-actions').hidden = local || !memberKey || !currentUserIsAdministrator || admin;
+
+      const targetMember = memberKey ? members.get(memberKey) : null;
+      const targetRole = role;
+      const canManageTarget = currentUserIsSysmaster || (currentUserIsAdmin && targetRole === 'user');
+      const actions = tile.querySelector('.tile-actions');
+      actions.hidden = local || !memberKey || !canManageTarget;
+      actions.querySelector('.rename-button').hidden = !canManageTarget;
+      actions.querySelector('.kick-button').hidden = !canManageTarget;
+      actions.querySelector('.promote-button').hidden = !currentUserIsSysmaster || targetRole !== 'user';
+      actions.querySelector('.demote-button').hidden = !currentUserIsSysmaster || targetRole !== 'administrator';
       updateVideoGrid();
     }
 
@@ -253,7 +332,8 @@
         const entry = [...members.entries()].find(([, item]) => item.peerId === otherId);
         const memberKey = entry?.[0] || null;
         const member = entry?.[1];
-        addVideoTile(otherId, displayMemberName(member), stream, false, isSystemAdministrator(member), memberKey);
+        const role = isSysmaster(member) ? 'sysmaster' : isAdministrator(member) ? 'administrator' : 'user';
+        addVideoTile(otherId, displayMemberName(member), stream, false, role, memberKey);
       });
       const clean = () => {
         if (calls.get(otherId) === mediaCall) calls.delete(otherId);
@@ -272,58 +352,63 @@
 
     async function kickMember(memberKey) {
       const member = members.get(memberKey);
-      if (!currentUserIsAdministrator || !member || isSystemAdministrator(member) || isPrimaryAdministrator(member)) return;
+      if (!member) return;
+      if (!currentUserIsSysmaster && !(currentUserIsAdmin && !isAdminOrSysmaster(member))) return;
+      if (memberKey === user?.user?.uid) return;
       if (!confirm(`Remove ${displayMemberName(member)} from this room?`)) return;
-      try {
-        await remove(ref(db, `rooms/${token}/members/${memberKey}`));
-        status(`${displayMemberName(member)} was removed from the room.`);
-      } catch (error) {
-        status('Could not remove participant. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
-      }
+      await remove(ref(db, `rooms/${token}/members/${memberKey}`));
+      status(`${displayMemberName(member)} was removed from the room.`);
     }
 
     async function renameMember(memberKey) {
       const member = members.get(memberKey);
-      if (!currentUserIsAdministrator || !member || isSystemAdministrator(member)) return;
+      if (!member) return;
+      if (!currentUserIsSysmaster && !(currentUserIsAdmin && !isAdminOrSysmaster(member))) return;
       const proposed = prompt(`Enter a new name for ${displayMemberName(member)}:`, member.name || 'Guest');
       if (proposed === null) return;
       const name = proposed.trim().slice(0,32);
       if (!name) { status('Name cannot be empty.'); return; }
-      try {
-        await update(ref(db, `rooms/${token}/members/${memberKey}`), { name });
-        status(`Participant renamed to ${name}.`);
-      } catch (error) {
-        status('Could not rename participant. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
-      }
+      await update(ref(db, `rooms/${token}/members/${memberKey}`), { name });
+      status(`Participant renamed to ${name}.`);
+    }
+
+    async function setAdministrator(memberKey, makeAdmin) {
+      if (!currentUserIsSysmaster) return;
+      const member = members.get(memberKey);
+      if (!member) return;
+      await update(ref(db, `rooms/${token}/members/${memberKey}`), {
+        isAdministrator: makeAdmin,
+        isPromotedAdministrator: makeAdmin,
+        isPrimaryAdministrator: false,
+        isSysmaster: false
+      });
+      status(makeAdmin ? `${displayMemberName(member)} is now an admin.` : `${displayMemberName(member)} is now a user.`);
     }
 
     async function renameSelf() {
-      if (!currentUserIsAdministrator || !memberRef) return;
+      if ((!currentUserIsAdmin && !currentUserIsSysmaster) || !memberRef) return;
       const proposed = prompt('Enter your new username:', currentDisplayName);
       if (proposed === null) return;
       const name = proposed.trim().slice(0,32);
       if (!name) { status('Name cannot be empty.'); return; }
-      try {
-        await update(memberRef, { name });
-        status(`Your username is now ${name}; administrator status is unchanged.`);
-      } catch (error) {
-        status('Could not rename yourself. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
-      }
+      await update(memberRef, { name });
+      status(`Your username is now ${name}.`);
     }
 
-    async function clearChatHistory() {
-      if (!currentUserIsAdministrator) return;
-      if (!confirm('Delete the entire chat history for this room? This cannot be undone.')) return;
-      clearChatButton.disabled = true;
-      try {
-        await remove(ref(db, `rooms/${token}/messages`));
-        chatMessagesEl.replaceChildren();
-        status('Chat history deleted.');
-      } catch (error) {
-        status('Could not delete chat history. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
-      } finally {
-        clearChatButton.disabled = false;
-      }
+    async function clearChatHistory(path = 'messages', label = 'chat history') {
+      if (!currentUserIsAdmin && !currentUserIsSysmaster) return;
+      if (path === 'adminMessages' && !currentUserIsSysmaster) return;
+      if (!confirm(`Delete the entire ${label}? This cannot be undone.`)) return;
+      await remove(ref(db, `rooms/${token}/${path}`));
+      chatMessagesEl.replaceChildren();
+      status(`${label[0].toUpperCase()}${label.slice(1)} deleted.`);
+    }
+
+    async function kickEveryone() {
+      if (!currentUserIsSysmaster) return;
+      if (!confirm('Kick everyone from this room, including all admins?')) return;
+      await remove(ref(db, `rooms/${token}/members`));
+      status('Everyone was removed from the room.');
     }
 
     async function leaveRoom(message = 'You left the room.') {
@@ -338,23 +423,20 @@
       stopChanged?.(); stopChanged = null;
       stopRemoved?.(); stopRemoved = null;
       stopOwnMember?.(); stopOwnMember = null;
-      stopChatMessages?.(); stopChatMessages = null;
-      stopChatRemoved?.(); stopChatRemoved = null;
+      stopUserMessages?.(); stopUserMessages = null;
+      stopUserRemoved?.(); stopUserRemoved = null;
+      stopAdminMessages?.(); stopAdminMessages = null;
+      stopAdminRemoved?.(); stopAdminRemoved = null;
 
       for (const call of calls.values()) call.close();
       calls.clear();
       if (peer) { peer.destroy(); peer = null; }
-      if (memberRef) {
-        try { await remove(memberRef); } catch {}
-        memberRef = null;
-      }
-      if (localStream) {
-        localStream.getTracks().forEach(track => track.stop());
-        localStream = null;
-      }
-      currentUserIsAdministrator = false;
-      currentUserCanManageAdministrators = false;
+      if (memberRef) { try { await remove(memberRef); } catch {} memberRef = null; }
+      if (localStream) { localStream.getTracks().forEach(track => track.stop()); localStream = null; }
+      currentUserIsAdmin = false;
+      currentUserIsSysmaster = false;
       currentDisplayName = 'Guest';
+      activeChat = 'user';
       members.clear();
       videosEl.replaceChildren();
       chatMessagesEl.replaceChildren();
@@ -363,51 +445,74 @@
       status(message);
     }
 
+    function switchChat(kind) {
+      if (kind === 'admin' && !currentUserIsAdmin && !currentUserIsSysmaster) return;
+      activeChat = kind;
+      applyChatTheme();
+      chatMessagesEl.replaceChildren();
+      stopUserMessages?.(); stopUserRemoved?.(); stopAdminMessages?.(); stopAdminRemoved?.();
+      stopUserMessages = null; stopUserRemoved = null; stopAdminMessages = null; stopAdminRemoved = null;
+
+      if (kind === 'user') {
+        const q = query(ref(db, `rooms/${token}/messages`), limitToLast(100));
+        stopUserMessages = onChildAdded(q, snapshot => addChatMessage(snapshot, false));
+        stopUserRemoved = onChildRemoved(q, removeChatMessage);
+      } else {
+        const q = query(ref(db, `rooms/${token}/adminMessages`), limitToLast(100));
+        stopAdminMessages = onChildAdded(q, snapshot => addChatMessage(snapshot, true));
+        stopAdminRemoved = onChildRemoved(q, removeChatMessage);
+      }
+    }
+
     openChatButton.addEventListener('click', () => setChatOpen(true));
     document.querySelector('#closeChat').addEventListener('click', () => setChatOpen(false));
-    clearChatButton.addEventListener('click', clearChatHistory);
+    clearChatButton.addEventListener('click', () => clearChatHistory('messages', 'user chat history'));
+    clearAdminChatButton.addEventListener('click', () => clearChatHistory('adminMessages', 'admin chat history'));
+    kickAllButton.addEventListener('click', kickEveryone);
     renameSelfButton.addEventListener('click', renameSelf);
+    document.querySelector('#userChatTab').addEventListener('click', () => switchChat('user'));
+    document.querySelector('#adminChatTab').addEventListener('click', () => switchChat('admin'));
 
     chatForm.addEventListener('submit', async event => {
       event.preventDefault();
       if (!user || !db) return;
       const text = chatInput.value.trim().slice(0,1000);
       if (!text) return;
+      if (activeChat === 'admin' && !currentUserIsAdmin && !currentUserIsSysmaster) return;
       sendChatButton.disabled = true;
-      try {
-        await push(ref(db, `rooms/${token}/messages`), {
-          uid: user.user.uid,
-          name: currentDisplayName,
-          text,
-          sentAt: Date.now()
-        });
-        chatInput.value = '';
-      } catch (error) {
-        status('Could not send chat message. Check Firebase Database write permissions: ' + (error.message || 'permission denied'));
-      } finally {
-        sendChatButton.disabled = !localStream;
-        chatInput.focus();
-      }
+      const role = currentUserIsSysmaster ? 'sysmaster' : currentUserIsAdmin ? 'administrator' : 'user';
+      const path = activeChat === 'admin' ? `rooms/${token}/adminMessages` : `rooms/${token}/messages`;
+      await push(ref(db, path), {
+        uid: user.user.uid,
+        name: currentDisplayName,
+        text,
+        role,
+        sentAt: Date.now()
+      });
+      chatInput.value = '';
+      sendChatButton.disabled = !localStream;
+      chatInput.focus();
     });
 
     joinButton.addEventListener('click', async () => {
       joinButton.disabled = true;
       status('Asking for camera and microphone permission…');
       try {
-        if (!navigator.mediaDevices?.getUserMedia) {
-          throw new Error('Camera and microphone access requires opening this page over HTTPS.');
-        }
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access requires HTTPS.');
+        const code = document.querySelector('#joinCode').value.trim().toLowerCase();
+        if (code && code !== ADMIN_CODE && code !== SYSMASTER_CODE) throw new Error('Invalid administrator code.');
+
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
         user = await signInAnonymously(auth);
 
         const enteredName = document.querySelector('#displayName').value.trim().slice(0,32);
-        const primary = enteredName.toLowerCase() === SYSTEM_ADMIN_USERNAME.toLowerCase();
-        const displayName = primary ? 'admin' : enteredName || 'Guest';
-        currentUserIsAdministrator = primary;
-        currentUserCanManageAdministrators = primary;
-        currentDisplayName = displayName;
+        const sysmaster = code === SYSMASTER_CODE;
+        const administrator = sysmaster || code === ADMIN_CODE;
+        currentUserIsSysmaster = sysmaster;
+        currentUserIsAdmin = administrator;
+        currentDisplayName = enteredName || (sysmaster ? 'Sysmaster' : administrator ? 'Admin' : 'Guest');
 
-        addVideoTile('self', (primary ? displayName : enteredName || 'You') + ' (you)', localStream, true, primary, user.user.uid);
+        addVideoTile('self', currentDisplayName + ' (you)', localStream, true, sysmaster ? 'sysmaster' : administrator ? 'administrator' : 'user', user.user.uid);
         updateCount();
         status('Connecting to the room…');
 
@@ -418,31 +523,32 @@
         await onDisconnect(memberRef).remove();
         await set(memberRef, {
           peerId,
-          name: displayName,
-          isSystemAdministrator: primary,
-          isPrimaryAdministrator: primary,
-          isPromotedAdministrator: false,
+          name: currentDisplayName,
+          isSysmaster: sysmaster,
+          isAdministrator: administrator,
+          isPrimaryAdministrator: false,
+          isPromotedAdministrator: administrator && !sysmaster,
           joinedAt: Date.now()
         });
 
         setChatEnabled(true);
-        const messagesQuery = query(ref(db, `rooms/${token}/messages`), limitToLast(100));
-        stopChatMessages = onChildAdded(messagesQuery, addChatMessage);
-        stopChatRemoved = onChildRemoved(messagesQuery, removeChatMessage);
+        switchChat('user');
 
         stopOwnMember = onValue(memberRef, snapshot => {
           if (!snapshot.exists()) return;
           const own = snapshot.val();
           currentDisplayName = displayMemberName(own);
+          currentUserIsSysmaster = isSysmaster(own);
+          currentUserIsAdmin = isAdministrator(own) || currentUserIsSysmaster;
           const ownTile = document.querySelector('[data-peer="self"]');
           if (ownTile) {
-            ownTile.classList.toggle('system-administrator', isSystemAdministrator(own));
+            const role = currentUserIsSysmaster ? 'sysmaster' : currentUserIsAdmin ? 'administrator' : 'user';
+            ownTile.classList.toggle('sysmaster', role === 'sysmaster');
+            ownTile.classList.toggle('administrator', role === 'administrator');
             ownTile.querySelector('.name').textContent = currentDisplayName + ' (you)';
           }
-          currentUserIsAdministrator = isSystemAdministrator(own);
-          currentUserCanManageAdministrators = isPrimaryAdministrator(own);
-          renameSelfButton.hidden = !currentUserIsAdministrator;
-          clearChatButton.hidden = !currentUserIsAdministrator;
+          renameSelfButton.hidden = !currentUserIsAdmin && !currentUserIsSysmaster;
+          setChatEnabled(true);
         });
 
         peer.on('call', call => attachCall(call));
@@ -458,8 +564,10 @@
           }
           const tile = document.querySelector(`[data-peer="${CSS.escape(member.peerId)}"]`);
           if (tile) {
+            const role = isSysmaster(member) ? 'sysmaster' : isAdministrator(member) ? 'administrator' : 'user';
             tile.dataset.memberKey = snapshot.key;
-            tile.classList.toggle('system-administrator', isSystemAdministrator(member));
+            tile.classList.toggle('sysmaster', role === 'sysmaster');
+            tile.classList.toggle('administrator', role === 'administrator');
             tile.querySelector('.name').textContent = displayMemberName(member);
           }
         });
@@ -470,20 +578,16 @@
           members.set(snapshot.key, member);
           const tile = [...videosEl.querySelectorAll('.tile')].find(item => item.dataset.memberKey === snapshot.key);
           if (tile) {
-            tile.classList.toggle('system-administrator', isSystemAdministrator(member));
+            const role = isSysmaster(member) ? 'sysmaster' : isAdministrator(member) ? 'administrator' : 'user';
+            tile.classList.toggle('sysmaster', role === 'sysmaster');
+            tile.classList.toggle('administrator', role === 'administrator');
             tile.querySelector('.name').textContent = displayMemberName(member);
           }
         });
         stopRemoved = onChildRemoved(membersRef, snapshot => {
-          if (snapshot.key === user.user.uid) {
-            leaveRoom('You were removed from the room.');
-            return;
-          }
+          if (snapshot.key === user.user.uid) { leaveRoom('You were removed from the room.'); return; }
           const member = members.get(snapshot.key);
-          if (member?.peerId) {
-            calls.get(member.peerId)?.close();
-            removeVideoTile(member.peerId);
-          }
+          if (member?.peerId) { calls.get(member.peerId)?.close(); removeVideoTile(member.peerId); }
           members.delete(snapshot.key);
           updateCount();
         });
