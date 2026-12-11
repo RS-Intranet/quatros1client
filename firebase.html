@@ -36,8 +36,8 @@
     .tile.sysmaster .name { background: #111; color: #fff; }
     .tile .tile-actions { position: absolute; top: 8px; right: 8px; z-index: 1; display: flex; flex-wrap: wrap; gap: 6px; justify-content: flex-end; }
     .tile .tile-actions button { min-height: 34px; padding: 5px 8px; border: 1px solid #fff; font-size: .82rem; }
-    .tile .rename-button, .tile .promote-button { background: #1769e0; }
-    .tile .kick-button, .tile .demote-button { background: #b42318; }
+    .tile .rename-button, .tile .role-button { background: #1769e0; }
+    .tile .kick-button, .tile .role-button.demote { background: #b42318; }
     .tile-actions[hidden], .tile-actions button[hidden] { display: none; }
     #openChat { position: fixed; right: 22px; bottom: 22px; z-index: 20; width: auto; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
     #chatSidebar { position: fixed; z-index: 30; top: 0; right: 0; width: min(380px,100vw); height: 100dvh; display: flex; flex-direction: column; background: #fff; color: #1c2736; box-shadow: -8px 0 30px rgba(0,0,0,.25); transform: translateX(102%); visibility: hidden; transition: transform .18s ease, visibility .18s ease; }
@@ -80,6 +80,7 @@
     </div>
     <p id="status" role="status" aria-live="polite">Ready.</p>
     <p id="count" class="hint">0 people in the room</p>
+    <button id="demoteAllAdmins" type="button" hidden>Demote all admins</button>
     <section id="videos" aria-label="People in the room"></section>
   </main>
   <button id="openChat" type="button" aria-controls="chatSidebar" aria-expanded="false" disabled>Open Chat</button>
@@ -133,6 +134,7 @@
     const clearChatButton = document.querySelector('#clearChat');
     const clearAdminChatButton = document.querySelector('#clearAdminChat');
     const kickAllButton = document.querySelector('#kickAll');
+    const demoteAllAdminsButton = document.querySelector('#demoteAllAdmins');
     const brandLogo = document.querySelector('#brandLogo');
     const joinCodeInput = document.querySelector('#joinCode');
 
@@ -224,6 +226,7 @@
       clearChatButton.hidden = !enabled || (!currentUserIsAdmin && !currentUserIsSysmaster);
       clearAdminChatButton.hidden = !enabled || !currentUserIsSysmaster;
       kickAllButton.hidden = !enabled || !currentUserIsSysmaster;
+      demoteAllAdminsButton.hidden = !enabled || !currentUserIsSysmaster;
       applyChatTheme();
     }
 
@@ -316,19 +319,15 @@
         kick.textContent = 'Remove';
         kick.addEventListener('click', () => tile.dataset.memberKey && kickMember(tile.dataset.memberKey));
 
-        const promote = document.createElement('button');
-        promote.className = 'promote-button';
-        promote.type = 'button';
-        promote.textContent = 'Make admin';
-        promote.addEventListener('click', () => tile.dataset.memberKey && setAdministrator(tile.dataset.memberKey, true));
+        const roleButton = document.createElement('button');
+        roleButton.className = 'role-button';
+        roleButton.type = 'button';
+        roleButton.addEventListener('click', () => {
+          const memberKey = tile.dataset.memberKey;
+          if (memberKey) setAdministrator(memberKey, !isAdministrator(members.get(memberKey)));
+        });
 
-        const demote = document.createElement('button');
-        demote.className = 'demote-button';
-        demote.type = 'button';
-        demote.textContent = 'Make user';
-        demote.addEventListener('click', () => tile.dataset.memberKey && setAdministrator(tile.dataset.memberKey, false));
-
-        actions.append(rename, kick, promote, demote);
+        actions.append(rename, kick, roleButton);
         tile.append(video, name, actions);
         videosEl.append(tile);
       }
@@ -338,15 +337,21 @@
       tile.querySelector('.name').textContent = label;
       tile.querySelector('video').srcObject = stream;
 
-      const targetRole = role;
-      const canManageTarget = currentUserIsSysmaster || (currentUserIsAdmin && targetRole === 'user');
+      updateMemberTileControls(tile, role, local, memberKey);
+      updateVideoGrid();
+    }
+
+    function updateMemberTileControls(tile, role, local = false, memberKey = tile.dataset.memberKey) {
+      const targetIsAdmin = role === 'administrator';
+      const canManageTarget = currentUserIsSysmaster || (currentUserIsAdmin && role === 'user');
       const actions = tile.querySelector('.tile-actions');
       actions.hidden = local || !memberKey || !canManageTarget;
       actions.querySelector('.rename-button').hidden = !canManageTarget;
       actions.querySelector('.kick-button').hidden = !canManageTarget;
-      actions.querySelector('.promote-button').hidden = !currentUserIsSysmaster || targetRole !== 'user';
-      actions.querySelector('.demote-button').hidden = !currentUserIsSysmaster || targetRole !== 'administrator';
-      updateVideoGrid();
+      const roleButton = actions.querySelector('.role-button');
+      roleButton.hidden = !currentUserIsSysmaster || role === 'sysmaster';
+      roleButton.textContent = targetIsAdmin ? 'Demote' : 'Make admin';
+      roleButton.classList.toggle('demote', targetIsAdmin);
     }
 
     function removeVideoTile(key) {
@@ -414,6 +419,26 @@
         isSysmaster: false
       });
       status(makeAdmin ? `${displayMemberName(member)} is now an admin.` : `${displayMemberName(member)} is now a user.`);
+    }
+
+    async function demoteAllAdmins() {
+      if (!currentUserIsSysmaster) return;
+      const admins = [...members.entries()].filter(([, member]) => isAdministrator(member) && !isSysmaster(member));
+      if (!admins.length) {
+        status('There are no admins to demote.');
+        return;
+      }
+      if (!confirm(`Demote all ${admins.length} admins to users?`)) return;
+
+      const changes = {};
+      for (const [memberKey] of admins) {
+        changes[`${memberKey}/isAdministrator`] = false;
+        changes[`${memberKey}/isPromotedAdministrator`] = false;
+        changes[`${memberKey}/isPrimaryAdministrator`] = false;
+        changes[`${memberKey}/isSysmaster`] = false;
+      }
+      await update(ref(db, `rooms/${token}/members`), changes);
+      status(`Demoted ${admins.length} admins to users.`);
     }
 
     async function renameSelf() {
@@ -500,6 +525,7 @@
     clearChatButton.addEventListener('click', () => clearChatHistory('messages', 'user chat history'));
     clearAdminChatButton.addEventListener('click', () => clearChatHistory('adminMessages', 'admin chat history'));
     kickAllButton.addEventListener('click', kickEveryone);
+    demoteAllAdminsButton.addEventListener('click', demoteAllAdmins);
     renameSelfButton.addEventListener('click', renameSelf);
     document.querySelector('#userChatTab').addEventListener('click', () => switchChat('user'));
     document.querySelector('#adminChatTab').addEventListener('click', () => switchChat('admin'));
@@ -600,6 +626,7 @@
             tile.classList.toggle('sysmaster', role === 'sysmaster');
             tile.classList.toggle('administrator', role === 'administrator');
             tile.querySelector('.name').textContent = displayMemberName(member);
+            updateMemberTileControls(tile, role);
           }
         });
         stopChanged = onChildChanged(membersRef, snapshot => {
@@ -613,6 +640,7 @@
             tile.classList.toggle('sysmaster', role === 'sysmaster');
             tile.classList.toggle('administrator', role === 'administrator');
             tile.querySelector('.name').textContent = displayMemberName(member);
+            updateMemberTileControls(tile, role);
           }
         });
         stopRemoved = onChildRemoved(membersRef, snapshot => {
