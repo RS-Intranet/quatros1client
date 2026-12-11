@@ -225,7 +225,7 @@
         const bytes = crypto.getRandomValues(new Uint8Array(32));
         token = Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
         params.set('room', token);
-        history.replaceState(null, '', `${location.pathname}?${params.toString()}${location.hash}`);
+        history.replaceState(null, '', `vfirebase.html?${params.toString()}${location.hash}`);
       }
       if (!/^[a-f0-9]{64}$/i.test(token)) throw new Error('This invite link is not valid. Ask the host for a fresh link.');
       return token;
