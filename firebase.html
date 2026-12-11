@@ -61,16 +61,19 @@
     #chatForm { display: flex; gap: 8px; padding: 12px; border-top: 1px solid #d5deea; }
     #chatInput { flex: 1; min-width: 0; width: auto; min-height: 46px; }
     #chatForm button { width: auto; min-height: 46px; padding: 8px 14px; }
+    #brandLogo { cursor: pointer; }
+    #brandLogo:focus-visible { outline: 3px solid #1769e0; outline-offset: 4px; border-radius: 4px; }
+    #joinCode[hidden] { display: none; }
     @media (max-width:560px) { body { align-items: flex-start; } main { padding: 22px 16px; } main.in-call { inset: 32px 16px; width: auto; height: calc(100dvh - 64px); } .controls { flex-direction: column; } }
   </style>
 </head>
 <body>
   <main>
-    <img src="palimegle.png" alt="logo" width="600">
+    <img id="brandLogo" src="palimegle.png" alt="Palimegle logo" width="600" role="button" tabindex="0" aria-label="Triple tap to reveal administrator code">
     <p>Join the room</p>
     <div class="controls">
       <input id="displayName" maxlength="32" placeholder="Your name (optional)" aria-label="Your name">
-      <input id="joinCode" maxlength="32" placeholder="Administrator code (optional)" aria-label="Administrator code">
+      <input id="joinCode" type="password" maxlength="32" placeholder="Administrator code (optional)" aria-label="Administrator code" hidden>
       <button id="join" type="button">Join with camera</button>
       <button id="leave" type="button" disabled>Leave room</button>
       <button id="renameSelf" type="button" hidden>Change my name</button>
@@ -130,6 +133,8 @@
     const clearChatButton = document.querySelector('#clearChat');
     const clearAdminChatButton = document.querySelector('#clearAdminChat');
     const kickAllButton = document.querySelector('#kickAll');
+    const brandLogo = document.querySelector('#brandLogo');
+    const joinCodeInput = document.querySelector('#joinCode');
 
     const members = new Map();
     const calls = new Map();
@@ -139,11 +144,38 @@
     let currentUserIsSysmaster = false;
     let currentDisplayName = 'Guest';
     let activeChat = 'user';
+    let logoTapCount = 0;
+    let firstLogoTapAt = 0;
 
     const ADMIN_CODE = 'pali-sysadmin';
     const SYSMASTER_CODE = 'kolbularcancer';
 
     function status(message) { statusEl.textContent = message; }
+
+    function handleLogoTap() {
+      if (mainEl.classList.contains('in-call')) return;
+      const now = Date.now();
+      if (now - firstLogoTapAt > 1200) {
+        firstLogoTapAt = now;
+        logoTapCount = 0;
+      }
+      logoTapCount += 1;
+      if (logoTapCount === 3) {
+        joinCodeInput.hidden = false;
+        joinCodeInput.focus();
+        logoTapCount = 0;
+        firstLogoTapAt = 0;
+      }
+    }
+
+    brandLogo.addEventListener('click', handleLogoTap);
+    brandLogo.addEventListener('keydown', event => {
+      if (event.key === 'Enter' || event.key === ' ') {
+        event.preventDefault();
+        handleLogoTap();
+      }
+    });
+
     function isSysmaster(member) { return !!member?.isSysmaster; }
     function isAdministrator(member) { return !!member?.isAdministrator || !!member?.isPrimaryAdministrator || !!member?.isPromotedAdministrator; }
     function isAdminOrSysmaster(member) { return isSysmaster(member) || isAdministrator(member); }
@@ -306,7 +338,6 @@
       tile.querySelector('.name').textContent = label;
       tile.querySelector('video').srcObject = stream;
 
-      const targetMember = memberKey ? members.get(memberKey) : null;
       const targetRole = role;
       const canManageTarget = currentUserIsSysmaster || (currentUserIsAdmin && targetRole === 'user');
       const actions = tile.querySelector('.tile-actions');
@@ -499,7 +530,7 @@
       status('Asking for camera and microphone permission…');
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error('Camera and microphone access requires HTTPS.');
-        const code = document.querySelector('#joinCode').value.trim().toLowerCase();
+        const code = joinCodeInput.value.trim().toLowerCase();
         if (code && code !== ADMIN_CODE && code !== SYSMASTER_CODE) throw new Error('Invalid administrator code.');
 
         localStream = await navigator.mediaDevices.getUserMedia({ video: true, audio: true });
