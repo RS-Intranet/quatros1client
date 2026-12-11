@@ -32,7 +32,7 @@
     .admin-dashboard-actions { display: grid; gap: 8px; }
     .admin-dashboard-actions button { width: 100%; min-height: 42px; padding: 8px 10px; font-size: .9rem; }
     #videos { min-width: 0; min-height: 0; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,300px),1fr)); gap: 16px; margin-top: 16px; }
-    main.in-call #videos { grid-template-columns: repeat(var(--video-columns,1),minmax(0,1fr)); grid-template-rows: repeat(var(--video-rows,1),minmax(0,1fr)); gap: 8px; margin: 0; overflow: hidden; }
+    main.in-call #videos { grid-row: 5; grid-template-columns: repeat(var(--video-columns,1),minmax(0,1fr)); grid-template-rows: repeat(var(--video-rows,1),minmax(0,1fr)); gap: 8px; margin: 0; overflow: hidden; }
     .tile { position: relative; min-width: 0; min-height: 0; background: #fff; border: 1px solid #c7d5ee; border-radius: 10px; overflow: hidden; box-shadow: 0 6px 18px rgba(23,105,224,.08); }
     .tile.administrator { border: 4px solid #1769e0; background: #1769e0; box-shadow: 0 6px 18px rgba(23,105,224,.55); }
     .tile.sysmaster { border: 4px solid #111; background: #111; box-shadow: 0 6px 18px rgba(0,0,0,.55); }
@@ -100,9 +100,11 @@
         </section>
         <section id="adminRoomActions" class="admin-dashboard-card" aria-labelledby="roomManagementTitle" hidden>
           <h3 id="roomManagementTitle">Room management</h3>
+          <p id="dashboardCount" class="hint" hidden>0 people in the room</p>
           <div class="admin-dashboard-actions">
             <button id="kickAll" type="button" hidden>Kick everyone</button>
             <button id="demoteAllAdmins" type="button" hidden>Demote all admins</button>
+            <button id="leaveDashboard" type="button" disabled hidden>Leave room</button>
           </div>
         </section>
         <section class="admin-dashboard-card" aria-labelledby="profileManagementTitle">
@@ -149,11 +151,13 @@
     const mainEl = document.querySelector('main');
     const joinButton = document.querySelector('#join');
     const leaveButton = document.querySelector('#leave');
+    const leaveDashboardButton = document.querySelector('#leaveDashboard');
     const adminDashboard = document.querySelector('#adminDashboard');
     const adminRoomActions = document.querySelector('#adminRoomActions');
     const renameSelfButton = document.querySelector('#renameSelf');
     const videosEl = document.querySelector('#videos');
     const countEl = document.querySelector('#count');
+    const dashboardCountEl = document.querySelector('#dashboardCount');
     const openChatButton = document.querySelector('#openChat');
     const chatSidebar = document.querySelector('#chatSidebar');
     const chatTitle = document.querySelector('#chatTitle');
@@ -230,7 +234,9 @@
 
     function updateCount() {
       const count = (localStream ? 1 : 0) + members.size;
-      countEl.textContent = `${count} ${count === 1 ? 'person' : 'people'} in the room`;
+      const text = `${count} ${count === 1 ? 'person' : 'people'} in the room`;
+      countEl.textContent = text;
+      dashboardCountEl.textContent = text;
     }
 
     function setChatOpen(open) {
@@ -253,6 +259,10 @@
       const canUseAdminChat = currentUserIsAdmin || currentUserIsSysmaster;
       adminDashboard.hidden = !enabled || (!currentUserIsAdmin && !currentUserIsSysmaster);
       adminRoomActions.hidden = !enabled || !currentUserIsSysmaster;
+      leaveButton.hidden = enabled && currentUserIsSysmaster;
+      leaveDashboardButton.hidden = !enabled || !currentUserIsSysmaster;
+      countEl.hidden = enabled && currentUserIsSysmaster;
+      dashboardCountEl.hidden = !enabled || !currentUserIsSysmaster;
       openChatButton.disabled = !enabled;
       chatInput.disabled = !enabled;
       sendChatButton.disabled = !enabled;
@@ -515,6 +525,7 @@
     async function leaveRoom(message = 'You left the room.') {
       joinButton.disabled = false;
       leaveButton.disabled = true;
+      leaveDashboardButton.disabled = true;
       renameSelfButton.hidden = true;
       mainEl.classList.remove('in-call');
       setChatEnabled(false);
@@ -697,6 +708,7 @@
         });
 
         leaveButton.disabled = false;
+        leaveDashboardButton.disabled = false;
         mainEl.classList.add('in-call');
         openChatButton.disabled = false;
         requestAnimationFrame(updateVideoGrid);
@@ -707,6 +719,7 @@
     });
 
     leaveButton.addEventListener('click', () => leaveRoom());
+    leaveDashboardButton.addEventListener('click', () => leaveRoom());
 
     try {
       app = initializeApp(firebaseConfig);
