@@ -219,14 +219,26 @@
     }
 
     function setChatEnabled(enabled) {
+      const canUseAdminChat = currentUserIsAdmin || currentUserIsSysmaster;
       openChatButton.disabled = !enabled;
       chatInput.disabled = !enabled;
       sendChatButton.disabled = !enabled;
-      chatTabs.hidden = !currentUserIsAdmin && !currentUserIsSysmaster;
+      chatTabs.hidden = !enabled || !canUseAdminChat;
       clearChatButton.hidden = !enabled || (!currentUserIsAdmin && !currentUserIsSysmaster);
       clearAdminChatButton.hidden = !enabled || !currentUserIsSysmaster;
       kickAllButton.hidden = !enabled || !currentUserIsSysmaster;
       demoteAllAdminsButton.hidden = !enabled || !currentUserIsSysmaster;
+      if (activeChat === 'admin' && (!enabled || !canUseAdminChat)) {
+        if (enabled) {
+          switchChat('user');
+        } else {
+          activeChat = 'user';
+          stopAdminMessages?.();
+          stopAdminRemoved?.();
+          stopAdminMessages = null;
+          stopAdminRemoved = null;
+        }
+      }
       applyChatTheme();
     }
 
@@ -350,7 +362,7 @@
       actions.querySelector('.kick-button').hidden = !canManageTarget;
       const roleButton = actions.querySelector('.role-button');
       roleButton.hidden = !currentUserIsSysmaster || role === 'sysmaster';
-      roleButton.textContent = targetIsAdmin ? 'Demote' : 'Make admin';
+      roleButton.textContent = targetIsAdmin ? 'Demote' : 'Promote';
       roleButton.classList.toggle('demote', targetIsAdmin);
     }
 
