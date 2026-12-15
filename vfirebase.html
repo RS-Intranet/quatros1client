@@ -10,6 +10,8 @@
     :root { color-scheme: light; font-family: Arial, sans-serif; }
     * { box-sizing: border-box; }
     body { margin: 0; min-height: 100vh; min-height: 100dvh; display: flex; align-items: center; justify-content: center; background: #203040 url("pexels-stywo-1054222.jpg") center / cover no-repeat; }
+    #entryGate { position: fixed; inset: 0; z-index: 1000; background: #000; }
+    #entryGate img { display: block; width: 100%; height: 100%; object-fit: cover; }
     main { width: min(100%, 1000px); max-height: calc(100dvh - clamp(36px, 8vw, 64px)); overflow: auto; background: rgba(255,255,255,.82); border: 1px solid rgba(255,255,255,.7); border-radius: 12px; box-shadow: 0 16px 50px rgba(0,0,0,.25); padding: clamp(20px,4vw,32px); text-align: center; }
     main.in-call { position: fixed; inset: 32px; width: auto; height: calc(100dvh - 64px); max-height: none; display: grid; grid-template-rows: auto auto auto auto minmax(0,1fr); gap: 4px; padding: 12px; overflow: hidden; }
     main.in-call > img, main.in-call > p:first-of-type, main.in-call #displayName, main.in-call #joinCode, main.in-call #join { display: none; }
@@ -77,6 +79,42 @@
   </style>
 </head>
 <body>
+  <div id="entryGate">
+    <img src="blocked.png" alt="Blocked">
+  </div>
+  <script>
+    (() => {
+      const phrase = 'bringbackpalimegle';
+      const gate = document.querySelector('#entryGate');
+      let typed = '';
+
+      document.addEventListener('keydown', event => {
+        if (!gate.isConnected) return;
+
+        if (event.key === 'Tab') {
+          event.preventDefault();
+          return;
+        }
+
+        const target = event.target;
+        if (target instanceof HTMLElement && (
+          target.isContentEditable || target.matches('input, textarea, select')
+        )) {
+          typed = '';
+          return;
+        }
+
+        if (event.ctrlKey || event.metaKey || event.altKey || event.key.length !== 1) return;
+
+        event.preventDefault();
+        typed += event.key.toLowerCase();
+        if (!phrase.startsWith(typed)) {
+          typed = event.key.toLowerCase() === phrase[0] ? phrase[0] : '';
+        }
+        if (typed === phrase) gate.remove();
+      }, true);
+    })();
+  </script>
   <main>
     <img id="brandLogo" src="palimegle.png" alt="Palimegle logo" width="600" role="button" tabindex="0" aria-label="Triple tap to reveal administrator code">
     <p>Join the room</p>
